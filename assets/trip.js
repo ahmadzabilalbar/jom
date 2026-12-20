@@ -95,8 +95,6 @@
     if (tc) tc.content = getComputedStyle(document.body).getPropertyValue('--pine').trim();
     var k = clear($('kicker'));
     k.appendChild(el('span', { class: 'pill vis', text: TYPES[type] }));
-    var labels = { public: 'Awam', unlisted: 'Sesiapa dengan pautan', private: 'Peribadi' };
-    k.appendChild(el('span', { class: 'pill vis', text: labels[t.visibility] || t.visibility }));
     if (t.start) {
       var end = t.end || t.start, today = todayStr(), txt;
       if (end < today) txt = 'Selesai';
@@ -538,7 +536,8 @@
       if (IS_OWNER) {
         f.push(['visibility', 'Siapa boleh melihat trip ini', 'select', { opts: [['private', 'Peribadi: perlu kunci untuk melihat'], ['unlisted', 'Sesiapa dengan pautan (tidak disenaraikan)'], ['public', 'Awam: disenaraikan di halaman utama']] }]);
         f.push(['joinable', 'Benarkan pelawat menambah diri ke senarai ahli', 'check', { help: 'Memaparkan borang “Sertai trip” kepada sesiapa yang boleh melihat trip ini.' }]);
-        f.push(['', 'Sembunyikan bahagian yang tidak berkaitan', 'group', { items: SECTIONS.concat([['paid', 'Status bayaran']]).map(function (s) { return ['hide_' + s[0], s[1], 'check']; }) }]);
+        f.push(['hide_paid', 'Tiada kutipan bayaran daripada ahli', 'check', { help: 'Cth. trip keluarga. Menyembunyikan lajur “Bayar” dan kiraan “Sudah bayar”.' }]);
+        f.push(['', 'Sembunyikan bahagian yang tidak berkaitan', 'group', { items: SECTIONS.map(function (s) { return ['hide_' + s[0], s[1], 'check']; }) }]);
       }
       return f;
     } },
