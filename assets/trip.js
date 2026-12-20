@@ -708,7 +708,13 @@
     box.appendChild(el('h3', { style: 'margin:6px 0 4px', text: 'Admin trip' }));
     box.appendChild(el('p', { class: 'hint', style: 'margin:0 0 10px', text: 'Boleh menambah dan mengemas kini trip ini sahaja. Tidak boleh memadam, mengubah tetapan, atau melihat telefon, umur dan OKU ahli.' }));
     var admins = TRIP.admins || [];
-    if (!KNOWN) box.appendChild(el('p', { class: 'hint', text: 'Simpan sesuatu dengan kunci superadmin dahulu untuk mengurus admin trip.' }));
+    if (!KNOWN) box.appendChild(el('div', { class: 'inline-form' }, [
+      el('span', { class: 'hint', style: 'flex:1;margin:0', text: 'Masukkan kunci superadmin untuk menambah atau membuang admin trip.' }),
+      el('button', { type: 'button', class: 'btn', text: 'Masukkan kunci superadmin', onclick: async function () {
+        try { await Jom.api({ action: 'unlock' }); location.reload(); }
+        catch (e) { if (!e.cancelled) showErr(e.message); }
+      } })
+    ]));
     else if (admins.length) box.appendChild(el('ul', { class: 'admins' }, admins.map(function (a) {
       var url = location.origin + BASE + SLUG + '?' + a.name;
       return el('li', null, [

@@ -275,8 +275,8 @@ try {
             if (!trip_admin_name_ok($name)) {
                 fail(400, 'Nama admin: huruf kecil dan nombor sahaja, 2–20 aksara, bermula dengan huruf (cth. zafri).');
             }
-            if (mb_strlen($key) < 4) {
-                fail(400, 'Kunci admin sekurang-kurangnya 4 aksara.');
+            if (mb_strlen($key) < 2) {
+                fail(400, 'Kunci admin sekurang-kurangnya 2 aksara.');
             }
             if (key_ok($key)) {
                 fail(400, 'Guna kunci yang berbeza daripada kunci superadmin.');
