@@ -32,6 +32,8 @@ const TRIP_FIELDS = [
     'type' => 'enum:camping,travel,explore,beach,family',
     // Sections the trip does not need, hidden for everyone.
     'hide_docs' => 'bool', 'hide_plan' => 'bool', 'hide_members' => 'bool', 'hide_gear' => 'bool', 'hide_budget' => 'bool', 'hide_cars' => 'bool', 'hide_paid' => 'bool',
+    // One shared budget (e.g. a family in one car): show the total only, no per-person share.
+    'no_split' => 'bool',
 ];
 const COLLS = [
     // Tentative (itinerary)
@@ -84,7 +86,7 @@ function trip_role(array $trip, ?array $user): ?string
 }
 
 // Trip fields only the superadmin may change.
-const OWNER_FIELDS = ['visibility', 'joinable', 'hide_docs', 'hide_plan', 'hide_members', 'hide_cars', 'hide_gear', 'hide_budget', 'hide_paid'];
+const OWNER_FIELDS = ['visibility', 'joinable', 'hide_docs', 'hide_plan', 'hide_members', 'hide_cars', 'hide_gear', 'hide_budget', 'hide_paid', 'no_split'];
 
 function can_view(array $trip, ?string $role): bool
 {

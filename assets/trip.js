@@ -346,7 +346,7 @@
     var seats = cars.reduce(function (n, c) { return n + (+c.seats || 0); }, 0);
     st.hidden = !cars.length;
     if (cars.length) {
-      st.appendChild(el('div', { class: 'stat going' }, [el('small', { text: 'Tempat duduk diisi' }), el('b', { text: (riders.length - none.length) + ' / ' + seats })]));
+      if (!TRIP.no_split) st.appendChild(el('div', { class: 'stat going' }, [el('small', { text: 'Tempat duduk diisi' }), el('b', { text: (riders.length - none.length) + ' / ' + seats })]));
       st.appendChild(el('div', { class: 'stat ' + (none.length ? 'maybe' : 'going') }, [el('small', { text: 'Belum ada kenderaan' }), el('b', { text: String(none.length) })]));
     }
     var b = clear($('carBody'));
@@ -543,6 +543,7 @@
         f.push(['visibility', 'Siapa boleh melihat trip ini', 'select', { opts: [['private', 'Peribadi: perlu kunci untuk melihat'], ['unlisted', 'Sesiapa dengan pautan (tidak disenaraikan)'], ['public', 'Awam: disenaraikan di halaman utama']] }]);
         f.push(['joinable', 'Benarkan pelawat menambah diri ke senarai ahli', 'check', { help: 'Memaparkan borang “Sertai trip” kepada sesiapa yang boleh melihat trip ini.' }]);
         f.push(['hide_paid', 'Tiada kutipan bayaran daripada ahli', 'check', { help: 'Cth. trip keluarga. Menyembunyikan lajur “Bayar” dan kiraan “Sudah bayar”.' }]);
+        f.push(['no_split', 'Tidak perlu bahagi bajet seorang', 'check', { help: 'Cth. trip keluarga, semua naik satu kereta. Bajet memaparkan jumlah sahaja.' }]);
         f.push(['', 'Sembunyikan bahagian yang tidak berkaitan', 'group', { items: SECTIONS.map(function (s) { return ['hide_' + s[0], s[1], 'check']; }) }]);
       }
       return f;
