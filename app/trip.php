@@ -35,7 +35,7 @@ if (!can_view($trip, $role)) {
 }
 
 $view = trip_view($trip, $role);
-$nav = [['Maklumat', '#overview'], ['Dokumen', '#docs'], ['Tentatif', '#plan'], ['Ahli', '#members'], ['Barang', '#gear'], ['Bajet', '#budget']];
+$nav = [['Maklumat', '#overview'], ['Dokumen', '#docs'], ['Tentatif', '#plan'], ['Ahli', '#members'], ['Kenderaan', '#cars'], ['Barang', '#gear'], ['Bajet', '#budget']];
 // ?admin shows the edit buttons; the first save asks for the key (like uumit-csr).
 $classes = (($user || isset($_GET['admin'])) ? 'can-edit is-owner ' : '') . 'theme-' . trip_type($trip);
 page_start($trip['title'] . ' · ' . app_config()['site_name'], $classes, $nav);
@@ -89,6 +89,16 @@ page_start($trip['title'] . ' · ' . app_config()['site_name'], $classes, $nav);
 <div id="memStats" class="stats"></div>
 <div id="joinBox"></div>
 <div id="memBody"></div>
+</section>
+
+<section id="cars">
+<div class="head"><h2>Kenderaan <span class="count" id="carCount"></span></h2>
+<span class="tools">
+<button type="button" class="btn ed" data-add="cars">+ Kenderaan</button>
+<button type="button" class="btn copy" data-copy="cars" title="Salin senarai kenderaan untuk WhatsApp" aria-label="Salin senarai kenderaan untuk WhatsApp"></button>
+</span></div>
+<div id="carStats" class="stats"></div>
+<div id="carBody"></div>
 </section>
 
 <section id="gear">

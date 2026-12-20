@@ -3,9 +3,11 @@
 
 function asset(string $path): string
 {
-    // Version by file time so browsers pick up changes.
+    // Version so browsers pick up changes: the deployed commit on Vercel (file times there are all the same), else file time.
+    $sha = (string)getenv('VERCEL_GIT_COMMIT_SHA');
     $f = ROOT_DIR . '/' . $path;
-    return base_url() . $path . (is_file($f) ? '?v=' . filemtime($f) : '');
+    $v = $sha !== '' ? substr($sha, 0, 10) : (is_file($f) ? (string)filemtime($f) : '');
+    return base_url() . $path . ($v === '' ? '' : '?v=' . $v);
 }
 
 // Top-bar colour per trip type (same as --pine in jom.css), for the phone's address bar.

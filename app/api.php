@@ -294,6 +294,10 @@ try {
                 if ($err) {
                     return $t;
                 }
+                if ($coll === 'cars' && ($row['seats'] < 0 || $row['seats'] > 60)) {
+                    $err = 'Tempat duduk antara 1 dan 60.';
+                    return $t;
+                }
                 if (($row['dob'] ?? '') > date('Y-m-d')) {
                     $err = 'Tarikh lahir tidak boleh pada masa depan.';
                     return $t;
@@ -305,6 +309,19 @@ try {
                 }
             }
             $t[$coll] = $list;
+            if ($coll === 'cars') {
+                // The driver rides in their own car; a deleted car leaves its passengers without one.
+                $saved = $action === 'remove' ? null : ($pos === null ? end($list) : $list[$pos]);
+                $carId = $saved ? $saved['id'] : $id;
+                $driver = (string)($saved['driver'] ?? '');
+                foreach ($t['members'] ?? [] as $i => $m) {
+                    if ($action === 'remove' && ($m['car'] ?? '') === $carId) {
+                        $t['members'][$i]['car'] = '';
+                    } elseif ($driver !== '' && $m['id'] === $driver) {
+                        $t['members'][$i]['car'] = $carId;
+                    }
+                }
+            }
             $t['updated'] = date('c');
             return $t;
         });

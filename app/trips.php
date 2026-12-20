@@ -29,14 +29,16 @@ const TRIP_FIELDS = [
     'visibility' => 'enum:public,unlisted,private', 'joinable' => 'bool',
     'type' => 'enum:camping,travel,explore,beach,family',
     // Sections the trip does not need, hidden for everyone.
-    'hide_docs' => 'bool', 'hide_plan' => 'bool', 'hide_members' => 'bool', 'hide_gear' => 'bool', 'hide_budget' => 'bool',
+    'hide_docs' => 'bool', 'hide_plan' => 'bool', 'hide_members' => 'bool', 'hide_gear' => 'bool', 'hide_budget' => 'bool', 'hide_cars' => 'bool', 'hide_paid' => 'bool',
 ];
 const COLLS = [
     // Tentative (itinerary)
     'plan' => ['day' => 'date', 'time' => 's30', 'what' => 's200*', 'where' => 's120', 'note' => 's500'],
     'members' => ['name' => 's80*', 'phone' => 's30', 'role' => 's40', 'status' => 'enum:going,maybe,out',
         'ride' => 's60', 'paid' => 'bool', 'note' => 's300',
-        'dob' => 'date', 'oku' => 'bool', 'oku_note' => 's80'],
+        'dob' => 'date', 'oku' => 'bool', 'oku_note' => 's80', 'car' => 's20'],
+    // Carpool: a vehicle, its driver (a member id) and seats including the driver. Members point to it with "car".
+    'cars' => ['name' => 's60*', 'driver' => 's20', 'seats' => 'num', 'from' => 's120', 'time' => 's30', 'note' => 's200'],
     // What to bring: 'group' gear is assigned to someone, 'personal' is everyone's checklist
     'gear' => ['item' => 's80*', 'qty' => 's20', 'kind' => 'enum:group,personal', 'who' => 's80',
         'packed' => 'bool', 'note' => 's200'],
@@ -48,7 +50,7 @@ const FIELD_LABELS = [
     'what' => 'aktiviti', 'day' => 'hari', 'time' => 'masa', 'where' => 'tempat', 'name' => 'nama', 'phone' => 'telefon',
     'item' => 'barang', 'amount' => 'jumlah', 'qty' => 'kuantiti', 'title' => 'nama trip', 'type' => 'jenis trip', 'cover' => 'pautan gambar muka depan',
     'start' => 'tarikh mula', 'end' => 'tarikh tamat', 'paid_by' => 'dibayar oleh', 'who' => 'dibawa oleh',
-    'destination' => 'destinasi', 'meet' => 'tempat berkumpul', 'contact' => 'hubungi', 'role' => 'peranan', 'dob' => 'tarikh lahir', 'oku_note' => 'keperluan OKU',
+    'destination' => 'destinasi', 'meet' => 'tempat berkumpul', 'contact' => 'hubungi', 'role' => 'peranan', 'seats' => 'tempat duduk', 'from' => 'tempat bertolak', 'driver' => 'pemandu', 'dob' => 'tarikh lahir', 'oku_note' => 'keperluan OKU',
     'ride' => 'kenderaan', 'note' => 'catatan', 'notes' => 'catatan', 'summary' => 'tentang trip', 'tagline' => 'penerangan ringkas',
 ];
 const VISIBILITY_LABEL = ['public' => 'Awam', 'unlisted' => 'Sesiapa dengan pautan', 'private' => 'Peribadi'];
@@ -285,7 +287,7 @@ function trip_create(string $title, array $user): array
         'currency' => app_config()['currency'],
         'visibility' => 'private',
         'joinable' => false,
-        'plan' => [], 'members' => [], 'gear' => [], 'budget' => [], 'docs' => [],
+        'plan' => [], 'members' => [], 'gear' => [], 'budget' => [], 'docs' => [], 'cars' => [],
         'created' => date('c'),
         'updated' => date('c'),
     ];

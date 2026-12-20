@@ -57,6 +57,9 @@
     return a < 0 ? null : a;
   }
   function fmtDate(s) { var d = parseDay(s); return d ? d.toLocaleDateString('ms-MY', { day: 'numeric', month: 'short', year: 'numeric' }) : ''; }
+  function showPaid() { return KNOWN && !TRIP.hide_paid; }
+  function carOf(m) { return m.car ? (TRIP.cars || []).filter(function (c) { return c.id === m.car; })[0] || null : null; }
+  function memberById(id) { return TRIP.members.filter(function (m) { return m.id === id; })[0] || null; }
   var CHILD_UNDER = 12, SENIOR_FROM = 60;
   function byStatus(s) { return TRIP.members.filter(function (m) { return (m.status || 'going') === s; }); }
   function iconBtn(title, path, onclick) {
@@ -267,7 +270,7 @@
       });
       if (KNOWN) {
         var paid = going.filter(function (m) { return m.paid; }).length;
-        st.appendChild(el('div', { class: 'stat money' }, [el('small', { text: 'Sudah bayar' }), el('b', { text: paid + ' / ' + going.length })]));
+        if (showPaid()) st.appendChild(el('div', { class: 'stat money' }, [el('small', { text: 'Sudah bayar' }), el('b', { text: paid + ' / ' + going.length })]));
         var ages = going.map(ageOf), known = ages.filter(function (a) { return a !== null; });
         var oku = going.filter(function (m) { return m.oku; }).length;
         if (known.length || oku) {
@@ -292,7 +295,7 @@
     var head = [el('th', { class: 'n', text: '#' }), el('th', { text: 'Nama' })];
     if (KNOWN) head.push(el('th', { class: 'num', text: 'Umur' }));
     head.push(el('th', { class: 'hide-sm', text: 'Kenderaan / tempat duduk' }), el('th', { text: 'Status' }));
-    if (KNOWN) head.push(el('th', { text: 'Bayar' }));
+    if (showPaid()) head.push(el('th', { text: 'Bayar' }));
     head.push(el('th', { class: 'act' }));
     var tb = el('tbody');
     var n = 0;
@@ -302,7 +305,8 @@
       if (KNOWN && m.oku) nameCell.push(el('span', { class: 'tag oku', title: m.oku_note || 'Orang kurang upaya', text: 'OKU' }));
       if (KNOWN && m.oku && m.oku_note) nameCell.push(el('span', { class: 'sub', text: 'OKU: ' + m.oku_note }));
       if (m.self && CAN_EDIT) nameCell.push(el('span', { class: 'tag new', title: 'Mendaftar sendiri melalui borang', text: 'daftar sendiri' }));
-      if (m.ride) nameCell.push(el('span', { class: 'sub show-sm', text: m.ride }));
+      var rideTxt = [carOf(m) ? carOf(m).name : '', m.ride].filter(Boolean).join(' · ');
+      if (rideTxt) nameCell.push(el('span', { class: 'sub show-sm', text: rideTxt }));
       if (KNOWN && m.phone) nameCell.push(el('span', { class: 'sub' }, [el('a', { href: 'tel:' + m.phone.replace(/[^+0-9]/g, ''), text: m.phone })]));
       if (KNOWN && m.note) nameCell.push(el('span', { class: 'sub', text: m.note }));
       var row = [
@@ -314,10 +318,10 @@
         row.push(el('td', { class: 'num', title: m.dob ? 'Lahir ' + fmtDate(m.dob) : 'Tiada tarikh lahir', text: age === null ? '—' : String(age) }));
       }
       row.push(
-        el('td', { class: 'hide-sm', text: m.ride || '' }),
+        el('td', { class: 'hide-sm', text: rideTxt }),
         el('td', null, [el('span', { class: 'pill ' + (m.status || 'going'), text: STATUS[m.status || 'going'] })])
       );
-      if (KNOWN) {
+      if (showPaid()) {
         var cb = el('input', { type: 'checkbox', 'aria-label': m.name + ' sudah bayar', checked: !!m.paid, disabled: !CAN_EDIT, style: 'width:19px;height:19px;accent-color:var(--ok)' });
         cb.checked = !!m.paid;
         cb.addEventListener('change', function () { quickSave('members', m, { paid: cb.checked }, cb); });
@@ -327,6 +331,53 @@
       tb.appendChild(el('tr', { class: m.status === 'out' ? 'is-out' : null }, row));
     });
     b.appendChild(el('table', null, [el('thead', null, [el('tr', null, head)]), tb]));
+  }
+
+  // ---------- carpool ----------
+  function renderCars() {
+    var cars = TRIP.cars || [];
+    var riders = TRIP.members.filter(function (m) { return m.status !== 'out'; });
+    var none = riders.filter(function (m) { return !carOf(m); });
+    $('carCount').textContent = cars.length ? '(' + cars.length + ')' : '';
+    var st = clear($('carStats'));
+    var seats = cars.reduce(function (n, c) { return n + (+c.seats || 0); }, 0);
+    st.hidden = !cars.length;
+    if (cars.length) {
+      st.appendChild(el('div', { class: 'stat going' }, [el('small', { text: 'Tempat duduk diisi' }), el('b', { text: (riders.length - none.length) + ' / ' + seats })]));
+      st.appendChild(el('div', { class: 'stat ' + (none.length ? 'maybe' : 'going') }, [el('small', { text: 'Belum ada kenderaan' }), el('b', { text: String(none.length) })]));
+    }
+    var b = clear($('carBody'));
+    if (!cars.length) {
+      b.appendChild(el('p', { class: 'empty', text: CAN_EDIT ? 'Belum ada kenderaan. Tambah kereta atau van melalui “+ Kenderaan”, kemudian masukkan penumpang.' : 'Kenderaan belum ditetapkan.' }));
+      return;
+    }
+    b.appendChild(el('div', { class: 'cars' }, cars.map(function (c) {
+      var inCar = riders.filter(function (m) { return m.car === c.id; });
+      var driver = memberById(c.driver);
+      inCar.sort(function (x, y) { return (x.id === c.driver ? -1 : 0) - (y.id === c.driver ? -1 : 0); });
+      var full = c.seats && inCar.length >= c.seats;
+      var when = [c.from, c.time].filter(Boolean).join(', ');
+      var list = el('ol', { class: 'riders' }, inCar.map(function (m, i) {
+        var out = iconBtn('Keluarkan ' + m.name + ' dari ' + c.name, '<path d="M18 6 6 18M6 6l12 12"/>', function () { quickSave('members', m, { car: '' }, this); });
+        return el('li', null, [el('span', { class: 'rn', text: (i + 1) + '.' }), el('span', { text: m.name }), m.id === c.driver ? el('span', { class: 'tag', text: 'pemandu' }) : null, m.status === 'maybe' ? el('span', { class: 'tag', text: 'mungkin' }) : null, out]);
+      }));
+      var add = null;
+      if (CAN_EDIT && none.length) {
+        add = el('select', { class: 'ed add-rider', 'aria-label': 'Tambah penumpang ke ' + c.name }, [el('option', { value: '', text: full ? '+ Penumpang (sudah penuh)' : '+ Penumpang' })].concat(none.map(function (m) { return el('option', { value: m.id, text: m.name }); })));
+        add.addEventListener('change', function () { var m = memberById(add.value); if (m) quickSave('members', m, { car: c.id }, add); });
+      }
+      return el('div', { class: 'car' + (full ? ' full' : '') }, [
+        el('div', { class: 'car-h' }, [el('h3', { text: c.name }), el('span', { class: 'seat', text: inCar.length + ' / ' + (c.seats || '?') }), editBtn('cars', c, c.name)]),
+        driver ? el('span', { class: 'sub', text: 'Pemandu: ' + driver.name }) : null,
+        when ? el('span', { class: 'sub', text: 'Bertolak: ' + when }) : null,
+        c.note ? el('span', { class: 'sub', text: c.note }) : null,
+        inCar.length ? list : el('p', { class: 'sub', text: 'Belum ada penumpang.' }),
+        add
+      ]);
+    })));
+    if (none.length) {
+      b.appendChild(el('p', { class: 'hint', style: 'margin:14px 0 0' }, [el('b', { text: 'Belum ada kenderaan: ' }), none.map(function (m) { return m.name; }).join(', ')]));
+    }
   }
 
   // Sign-up form for visitors (when the owner turned it on).
@@ -438,7 +489,7 @@
   }
 
   // Sections a trip can hide (hide_<id>), in page order.
-  var SECTIONS = [['docs', 'Dokumen'], ['plan', 'Tentatif'], ['members', 'Ahli'], ['gear', 'Barang'], ['budget', 'Bajet']];
+  var SECTIONS = [['docs', 'Dokumen'], ['plan', 'Tentatif'], ['members', 'Ahli'], ['cars', 'Kenderaan'], ['gear', 'Barang'], ['budget', 'Bajet']];
   function applyHidden() {
     SECTIONS.forEach(function (s) {
       var off = !!TRIP['hide_' + s[0]];
@@ -449,7 +500,7 @@
     });
   }
   function render() {
-    renderHero(); renderOverview(); renderDocs(); renderPlan(); renderMembers(); renderGear(); renderBudget(); applyHidden();
+    renderHero(); renderOverview(); renderDocs(); renderPlan(); renderMembers(); renderCars(); renderGear(); renderBudget(); applyHidden();
     document.querySelectorAll('.owner-only').forEach(function (x) { x.hidden = !IS_OWNER; });
   }
   function apply(r) {
@@ -486,7 +537,7 @@
       if (IS_OWNER) {
         f.push(['visibility', 'Siapa boleh melihat trip ini', 'select', { opts: [['private', 'Peribadi: perlu kunci untuk melihat'], ['unlisted', 'Sesiapa dengan pautan (tidak disenaraikan)'], ['public', 'Awam: disenaraikan di halaman utama']] }]);
         f.push(['joinable', 'Benarkan pelawat menambah diri ke senarai ahli', 'check', { help: 'Memaparkan borang “Sertai trip” kepada sesiapa yang boleh melihat trip ini.' }]);
-        f.push(['', 'Sembunyikan bahagian yang tidak berkaitan', 'group', { items: SECTIONS.map(function (s) { return ['hide_' + s[0], s[1], 'check']; }) }]);
+        f.push(['', 'Sembunyikan bahagian yang tidak berkaitan', 'group', { items: SECTIONS.concat([['paid', 'Status bayaran']]).map(function (s) { return ['hide_' + s[0], s[1], 'check']; }) }]);
       }
       return f;
     } },
@@ -499,11 +550,19 @@
     members: { title: 'Ahli', fields: function () { return [
       ['name', 'Nama', 'text', { req: true, max: 80 }],
       [['phone', 'Telefon', 'tel', { max: 30, help: 'Hanya orang dalam senarai trip dapat melihatnya.' }], ['role', 'Peranan', 'text', { max: 40, ph: 'cth. Ketua, Pemandu, Paramedik', list: ['Ketua', 'Penolong ketua', 'Pemandu', 'Paramedik', 'Bendahari', 'Tukang masak', 'Jurugambar', 'Penyapu (sweeper)'] }]],
-      [['status', 'Status', 'select', { opts: [['going', 'Pergi'], ['maybe', 'Mungkin'], ['out', 'Tidak pergi']] }], ['ride', 'Kenderaan / tempat duduk', 'text', { max: 60, ph: 'cth. Kereta 1 (Ali)' }]],
+      [['status', 'Status', 'select', { opts: [['going', 'Pergi'], ['maybe', 'Mungkin'], ['out', 'Tidak pergi']] }], ['car', 'Kenderaan', 'select', { opts: [['', 'Belum ditetapkan']].concat((TRIP.cars || []).map(function (c) { return [c.id, c.name]; })) }]],
+      ['ride', 'Catatan tempat duduk', 'text', { max: 60, ph: 'cth. Depan, Kerusi bayi' }],
       [['dob', 'Tarikh lahir', 'date', { maxToday: true, help: 'Untuk menyemak umur. Hanya admin nampak.' }], ['oku_note', 'Keperluan OKU', 'text', { max: 80, ph: 'cth. Kerusi roda, Penglihatan' }]],
       ['oku', 'OKU (orang kurang upaya)', 'check', { help: 'Hanya admin nampak.' }],
-      ['paid', 'Sudah bayar', 'check'],
+      TRIP.hide_paid ? null : ['paid', 'Sudah bayar', 'check'],
       ['note', 'Catatan', 'textarea', { max: 300, help: 'cth. alahan, tiba lewat. Hanya orang dalam senarai trip dapat melihatnya.' }]
+    ]; } },
+    cars: { title: 'Kenderaan', fields: function () { return [
+      ['name', 'Nama kenderaan', 'text', { req: true, max: 60, ph: 'cth. Kereta 1 (Myvi putih), Van sewa' }],
+      [['driver', 'Pemandu', 'select', { opts: [['', 'Belum ditetapkan']].concat(TRIP.members.filter(function (m) { return m.status !== 'out'; }).map(function (m) { return [m.id, m.name]; })) }],
+        ['seats', 'Tempat duduk (termasuk pemandu)', 'number', {}]],
+      [['from', 'Tempat bertolak', 'text', { max: 120, ph: 'cth. Rumah Ali, Seksyen 7' }], ['time', 'Masa bertolak', 'text', { max: 30, ph: 'cth. 7:00 pagi' }]],
+      ['note', 'Catatan', 'text', { max: 200 }]
     ]; } },
     gear: { title: 'Barang', fields: function () { return [
       [['item', 'Barang', 'text', { req: true, max: 80 }], ['qty', 'Kuantiti', 'text', { max: 20, ph: 'cth. 2, 5 L' }]],
@@ -568,7 +627,7 @@
     $('dlgTitle').textContent = kind === 'trip' ? spec.title : (item ? 'Sunting ' : 'Tambah ') + spec.title.toLowerCase();
     showErr('');
     var box = clear($('dlgFields'));
-    spec.fields().forEach(function (def) {
+    spec.fields().filter(Boolean).forEach(function (def) {
       if (Array.isArray(def[0])) box.appendChild(el('div', { class: 'row2' }, def.map(function (d) { return fieldWithValue(d, data); })));
       else box.appendChild(fieldWithValue(def, data));
     });
@@ -594,6 +653,7 @@
     if (kind === 'members') return { status: 'going' };
     if (kind === 'gear') return { kind: 'group' };
     if (kind === 'budget') return { per: 'total' };
+    if (kind === 'cars') return { seats: 4 };
     return {};
   }
   function showErr(msg) { var e = $('dlgErr'); e.textContent = msg; e.hidden = !msg; }
@@ -709,6 +769,20 @@
       var out = ['*' + TRIP.title + ' – Ahli*', '*Pergi (' + g.length + ')*'];
       g.forEach(function (x, i) { out.push((i + 1) + '. ' + x.name + (x.role ? ' (' + x.role + ')' : '')); });
       if (m.length) { out.push('', '*Mungkin (' + m.length + ')*'); m.forEach(function (x, i) { out.push((i + 1) + '. ' + x.name); }); }
+      return out;
+    },
+    cars: function () {
+      var out = ['*' + TRIP.title + ' – Kenderaan*'];
+      var riders = TRIP.members.filter(function (m) { return m.status !== 'out'; });
+      (TRIP.cars || []).forEach(function (c) {
+        var inCar = riders.filter(function (m) { return m.car === c.id; });
+        inCar.sort(function (x, y) { return (x.id === c.driver ? -1 : 0) - (y.id === c.driver ? -1 : 0); });
+        out.push('', '*' + c.name + '* (' + inCar.length + '/' + (c.seats || '?') + ')');
+        if (c.from || c.time) out.push('Bertolak: ' + [c.from, c.time].filter(Boolean).join(', '));
+        inCar.forEach(function (m, i) { out.push((i + 1) + '. ' + m.name + (m.id === c.driver ? ' (pemandu)' : '')); });
+      });
+      var none = riders.filter(function (m) { return !carOf(m); });
+      if (none.length) out.push('', '*Belum ada kenderaan:* ' + none.map(function (m) { return m.name; }).join(', '));
       return out;
     },
     gear: function () {

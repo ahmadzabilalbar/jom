@@ -129,6 +129,20 @@ tr.is-out .nm{text-decoration:line-through;text-decoration-color:rgba(0,0,0,.25)
 .checks .txt{min-width:0;overflow-wrap:anywhere}
 .checks li.done .item{text-decoration:line-through;color:var(--muted)}
 .checks .q{color:var(--muted);font-variant-numeric:tabular-nums}
+/* Carpool */
+.cars{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.car{display:flex;flex-direction:column;gap:2px;padding:14px 16px;border:1px solid var(--line);border-left:4px solid var(--ok);border-radius:8px;background:var(--soft)}
+.car.full{border-left-color:var(--accent)}
+.car-h{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.car-h h3{flex:1;min-width:0;overflow-wrap:anywhere}
+.car .seat{font-family:var(--display);font-weight:800;font-variant-numeric:tabular-nums;color:var(--ok)}
+.car.full .seat{color:var(--accent)}
+.car .sub{display:block;color:var(--muted);font-size:.88rem;line-height:1.4}
+.riders{list-style:none;margin:8px 0 0;padding:0}
+.riders li{display:flex;align-items:center;gap:6px;min-height:34px}
+.riders .rn{width:1.4em;color:var(--muted);font-variant-numeric:tabular-nums}
+.riders .ico{margin-left:auto}
+.add-rider{margin-top:10px;width:100%;min-height:40px;padding:6px 10px;border:1px dashed #cfc7b6;border-radius:6px;background:var(--card);color:var(--ink);font:inherit;font-size:.95rem;cursor:pointer}
 /* Documents */
 .docs{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .docs li{display:flex;align-items:center;gap:14px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--soft)}
