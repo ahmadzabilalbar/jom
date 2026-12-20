@@ -342,7 +342,7 @@
         [['cover', 'Pautan gambar muka depan', 'url', { help: 'Pilihan. Pautan ke gambar (https://…).' }], ['currency', 'Mata wang', 'text', { max: 6 }]]
       ];
       if (IS_OWNER) {
-        f.push(['visibility', 'Siapa boleh melihat trip ini', 'select', { opts: [['private', 'Peribadi: hanya orang yang saya tambah (perlu log masuk)'], ['unlisted', 'Sesiapa dengan pautan (tidak disenaraikan)'], ['public', 'Awam: disenaraikan di halaman utama']] }]);
+        f.push(['visibility', 'Siapa boleh melihat trip ini', 'select', { opts: [['private', 'Peribadi: admin sahaja'], ['unlisted', 'Sesiapa dengan pautan (tidak disenaraikan)'], ['public', 'Awam: disenaraikan di halaman utama']] }]);
         f.push(['joinable', 'Benarkan pelawat menambah diri ke senarai ahli', 'check', { help: 'Memaparkan borang “Sertai trip” kepada sesiapa yang boleh melihat trip ini.' }]);
       }
       return f;
@@ -478,31 +478,12 @@
     $('dlgTitle').textContent = 'Perkongsian';
     showErr('');
     var box = clear($('dlgFields'));
-    var vis = { private: 'Peribadi: hanya anda dan orang di bawah, selepas log masuk.', unlisted: 'Sesiapa dengan pautan boleh melihat. Tidak disenaraikan di halaman utama.', public: 'Awam: disenaraikan di halaman utama, sesiapa boleh melihat.' };
+    var vis = { private: 'Peribadi: hanya admin boleh melihat.', unlisted: 'Sesiapa dengan pautan boleh melihat. Tidak disenaraikan di halaman utama.', public: 'Awam: disenaraikan di halaman utama, sesiapa boleh melihat.' };
     box.appendChild(el('p', { style: 'margin:0 0 6px' }, [el('b', { text: 'Keterlihatan: ' }), vis[TRIP.visibility]]));
-    box.appendChild(el('p', { class: 'hint', text: 'Ubah melalui “Sunting maklumat”. Nombor telefon, status bayaran dan catatan ahli hanya dipaparkan kepada orang di bawah.' }));
+    box.appendChild(el('p', { class: 'hint', text: 'Ubah melalui “Sunting maklumat”. Nombor telefon, status bayaran dan catatan ahli hanya dipaparkan kepada admin.' }));
     var link = location.origin + location.pathname + '?t=' + SLUG;
     var linkIn = el('input', { type: 'text', readonly: true, value: link, 'aria-label': 'Pautan trip' });
     box.appendChild(el('div', { class: 'inline-form', style: 'margin-bottom:20px' }, [linkIn, el('button', { type: 'button', class: 'btn ghost', text: 'Salin pautan', onclick: async function () { Jom.toast(await Jom.copyText(link) ? 'Pautan disalin.' : 'Gagal menyalin.', false); } })]));
-
-    box.appendChild(el('h3', { style: 'margin:0 0 8px', text: 'Orang' }));
-    var tb = el('tbody');
-    tb.appendChild(el('tr', null, [el('td', null, [TRIP.owner_name || TRIP.owner, el('span', { class: 'sub', text: '@' + TRIP.owner })]), el('td', { text: 'Pemilik' }), el('td')]));
-    Object.keys(TRIP.access || {}).forEach(function (u) {
-      var sel = el('select', { 'aria-label': 'Peranan untuk ' + u, style: 'min-height:36px;padding:4px 8px' }, [el('option', { value: 'editor', text: 'Boleh sunting' }), el('option', { value: 'viewer', text: 'Boleh lihat' })]);
-      sel.value = TRIP.access[u];
-      sel.addEventListener('change', function () { setAccess(u, sel.value); });
-      tb.appendChild(el('tr', null, [
-        el('td', null, [(TRIP.access_names || {})[u] || u, el('span', { class: 'sub', text: '@' + u })]),
-        el('td', null, [sel]),
-        el('td', { class: 'act' }, [iconBtn('Buang ' + u, '<path d="M18 6 6 18M6 6l12 12"/>', function () { setAccess(u, ''); })])
-      ]));
-    });
-    box.appendChild(el('table', { style: 'margin-bottom:14px' }, [tb]));
-    var uIn = el('input', { type: 'text', placeholder: 'nama pengguna', autocapitalize: 'none', spellcheck: 'false', 'aria-label': 'Nama pengguna untuk ditambah' });
-    var rIn = el('select', { 'aria-label': 'Peranan' }, [el('option', { value: 'editor', text: 'Boleh sunting' }), el('option', { value: 'viewer', text: 'Boleh lihat' })]);
-    box.appendChild(el('div', { class: 'inline-form' }, [uIn, rIn, el('button', { type: 'button', class: 'btn', text: 'Tambah', onclick: function () { if (uIn.value.trim()) setAccess(uIn.value.trim(), rIn.value); } })]));
-    box.appendChild(el('p', { class: 'hint', style: 'margin-top:8px', text: 'Mereka perlu akaun dahulu: minta mereka mendaftar di halaman log masuk, kemudian tambah nama pengguna mereka di sini.' }));
 
     // Danger zone
     var conf = el('input', { type: 'text', placeholder: TRIP.title, 'aria-label': 'Taip nama trip untuk memadam' });
@@ -523,14 +504,6 @@
     foot.appendChild(el('button', { type: 'button', class: 'btn', 'data-close': '1', text: 'Selesai' }));
     if (!dlg.open) dlg.showModal();
   }
-  async function setAccess(u, role) {
-    try {
-      apply(await Jom.api({ action: 'access', t: SLUG, username: u, role: role }));
-      openAccess();
-      Jom.toast(role ? 'Disimpan.' : 'Dibuang.');
-    } catch (e) { showErr(e.message); }
-  }
-
   // ---------- buttons ----------
   document.querySelector('main').addEventListener('click', function (ev) {
     var b = ev.target.closest('button');

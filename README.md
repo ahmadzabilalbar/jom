@@ -6,18 +6,18 @@ and Upstash Redis on Vercel.
 
 ## Features
 - **Trips** created from the site. Each trip has its own page: `/?t=<trip>`.
-- **Visibility** per trip (owner sets it in *Edit details*):
-  - *Private* (default): only the owner and people added in *Sharing* (they sign in).
-  - *Anyone with the link*: not listed on the home page.
-  - *Public*: listed on the home page.
-- **Sharing**: add people by username as *Can edit* or *Can view*.
+- **One admin.** The first account created is the admin; sign-up then closes. Only the admin creates and edits
+  trips. Everyone else just reads, without signing in.
+- **Visibility** per trip (admin sets it in *Sunting maklumat*):
+  - *Peribadi* (default): admin only.
+  - *Sesiapa dengan pautan*: anyone with the link, not listed on the home page.
+  - *Awam*: listed on the home page.
 - **Sections**: Overview, Tentative (grouped by day, sorted by time), Members (going / maybe / not going,
   role, ride, paid), What to bring (shared gear with who brings it + packed, personal checklist ticked per device),
   Budget (whole-group or per-person costs, total and per-person share).
 - **Join form** (optional): visitors add themselves to the member list.
 - **Copy for WhatsApp** button on each section.
-- Phone numbers, payment status and member notes are only shown to people on the trip's list.
-- The first account created becomes **admin** (sees and edits every trip).
+- Phone numbers, payment status and member notes are only shown to the admin.
 - Changes from others appear within 30 seconds. Daily backups (30 days) and a change log.
 
 ## Run locally (XAMPP)
@@ -30,9 +30,8 @@ Open http://localhost/jom/ — data is written to `data/` (blocked from the web 
    | Name | Required | Purpose |
    |---|---|---|
    | `JOM_SECRET` | recommended | Long random string used to sign login cookies. If missing, one is generated and kept in Redis. |
-   | `JOM_SIGNUP_CODE` | optional | If set, people need this code to create an account. Leave empty for open sign-up. |
    | `JOM_SITE_NAME`, `JOM_TAGLINE`, `JOM_CURRENCY`, `JOM_TZ` | optional | Branding, default currency (RM), time zone. |
-4. Deploy, open the site, and **create your account first** — it becomes the admin.
+4. Deploy, open `/login.php` and register (*Daftar admin*) — the first account is the admin and sign-up closes after it.
 
 ## Files
 - `app/` — PHP: `store.php` (files/Redis), `auth.php` (accounts, signed cookie), `trips.php` (model, permissions),

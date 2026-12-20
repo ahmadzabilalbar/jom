@@ -36,7 +36,7 @@ page_start($cfg['site_name'] . ' · Perancang trip');
 </header>
 <div class="ridge" aria-hidden="true"></div>
 <main>
-<?php if ($user): ?>
+<?php if ($user && $user['admin']): ?>
 <section id="newTrip">
 <div class="head"><h2>Mula trip baharu</h2></div>
 <form id="createForm" class="inline-form">
@@ -50,21 +50,17 @@ page_start($cfg['site_name'] . ' · Perancang trip');
 <?php if ($mine): ?>
 <ul class="trips"><?php foreach ($mine as $t) trip_card($t, $today, true); ?></ul>
 <?php else: ?>
-<p class="empty" style="margin-bottom:30px">Belum ada trip. Cipta satu di atas, atau minta penganjur menambah nama pengguna anda (<b><?= e($user['username']) ?></b>) ke trip mereka.</p>
+<p class="empty" style="margin-bottom:30px">Belum ada trip. Cipta satu di atas.</p>
 <?php endif; ?>
-<?php else: ?>
-<section>
-<div class="head"><h2>Rancang trip anda sendiri</h2></div>
-<p style="margin:0 0 14px">Log masuk untuk mencipta trip, menyimpan trip peribadi untuk kumpulan anda, dan menyunting tentatif, ahli serta senarai barang bersama-sama.</p>
-<a class="btn big" href="login.php">Log masuk atau daftar akaun</a>
-</section>
 <?php endif; ?>
 
-<div class="home-h"><h2>Trip awam</h2></div>
+<?php if (!$user || !$user['admin']): ?>
+<div class="home-h"><h2>Trip</h2></div>
 <?php if ($public): ?>
 <ul class="trips"><?php foreach ($public as $t) trip_card($t, $today, false); ?></ul>
 <?php else: ?>
-<p class="empty">Tiada trip awam buat masa ini.</p>
+<p class="empty">Tiada trip buat masa ini.</p>
+<?php endif; ?>
 <?php endif; ?>
 </main>
 <?php page_end(['assets/home.js']); ?>

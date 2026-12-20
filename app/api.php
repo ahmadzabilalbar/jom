@@ -53,10 +53,9 @@ try {
         $username = strtolower(trim((string)($in['username'] ?? '')));
         $password = (string)($in['password'] ?? '');
         if ($action === 'register') {
-            $code = app_config()['signup_code'];
-            if ($code !== '' && !hash_equals(mb_strtolower($code), mb_strtolower(trim((string)($in['code'] ?? ''))))) {
-                rate_fail();
-                fail(403, 'Kod pendaftaran salah.');
+            // Only one account: the admin. Sign-up closes once it exists.
+            if (users_all()) {
+                fail(403, 'Pendaftaran ditutup. Hanya admin boleh log masuk.');
             }
             if ($err = auth_register($username, (string)($in['name'] ?? ''), $password)) {
                 fail(400, $err);
@@ -96,6 +95,9 @@ try {
     }
 
     if ($action === 'create') {
+        if (!$user['admin']) {
+            fail(403, 'Hanya admin boleh mencipta trip.');
+        }
         try {
             $trip = trip_create((string)($in['title'] ?? ''), $user);
         } catch (InvalidArgumentException $e) {

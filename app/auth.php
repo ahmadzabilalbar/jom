@@ -1,7 +1,8 @@
 <?php
 // Accounts and sign-in. Users live in the "users" document; passwords are stored with password_hash().
 // The session is a signed cookie (works on Vercel, where PHP file sessions do not survive between requests).
-// The first account ever created becomes admin (sees and can edit every trip).
+// Only one account: the first one created is the admin and edits everything.
+// After that, sign-up is closed; everyone else only reads public / link-shared trips.
 
 require_once __DIR__ . '/store.php';
 
@@ -123,8 +124,8 @@ function auth_register(string $username, string $name, string $password): ?strin
     }
     $err = null;
     store_update('users', function ($users) use ($username, $name, $password, &$err) {
-        if (isset($users[$username])) {
-            $err = 'Nama pengguna itu sudah digunakan.';
+        if ($users) {
+            $err = 'Pendaftaran ditutup. Hanya admin boleh log masuk.';
             return $users;
         }
         $users[$username] = [

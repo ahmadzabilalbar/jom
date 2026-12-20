@@ -17,7 +17,7 @@
       if (form.elements.code) form.elements.code.required = m === 'register';
       form.elements.password.autocomplete = m === 'register' ? 'new-password' : 'current-password';
       form.elements.password.minLength = m === 'register' ? 8 : 0;
-      form.querySelector('button[type=submit]').textContent = m === 'register' ? 'Daftar akaun' : 'Log masuk';
+      form.querySelector('button[type=submit]').textContent = m === 'register' ? 'Daftar admin' : 'Log masuk';
       showErr(form, '');
     }
     tabs.forEach(function (b) { b.addEventListener('click', function () { setMode(b.dataset.mode); }); });

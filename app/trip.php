@@ -14,7 +14,7 @@ if (!$trip || !can_view($trip, $role)) {
     page_start('Trip tidak dijumpai');
     ?>
 <header class="hero"><div class="hero-in"><h1>Trip tidak dijumpai</h1>
-<p class="lede"><?= $user ? 'Trip ini mungkin telah dipadam, atau ia peribadi dan anda tiada dalam senarainya. Minta penganjur menambah nama pengguna anda: ' . e($user['username']) . '.' : 'Semak pautan.' ?></p></div></header>
+<p class="lede"><?= $user ? 'Trip ini mungkin telah dipadam.' : 'Semak pautan.' ?></p></div></header>
 <div class="ridge" aria-hidden="true"></div>
 <main><a class="btn" href="./">Semua trip</a></main>
 <?php
