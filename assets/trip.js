@@ -57,6 +57,7 @@
     if (r.getMonth() < b.getMonth() || (r.getMonth() === b.getMonth() && r.getDate() < b.getDate())) a--;
     return a < 0 ? null : a;
   }
+  function fmtLong(s) { var d = parseDay(s); return d ? d.toLocaleDateString('ms-MY', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' }) : ''; }
   function fmtDate(s) { var d = parseDay(s); return d ? d.toLocaleDateString('ms-MY', { day: 'numeric', month: 'short', year: 'numeric' }) : ''; }
   function showPaid() { return KNOWN && !TRIP.hide_paid; }
   function carOf(m) { return m.car ? (TRIP.cars || []).filter(function (c) { return c.id === m.car; })[0] || null : null; }
@@ -293,7 +294,9 @@
       return;
     }
     var head = [el('th', { class: 'n', text: '#' }), el('th', { text: 'Nama' })];
-    if (KNOWN) head.push(el('th', { class: 'num', text: 'Umur' }));
+    // Age column only when someone has a date of birth.
+    var showAge = KNOWN && TRIP.members.some(function (m) { return m.dob; });
+    if (showAge) head.push(el('th', { class: 'num', text: 'Umur' }));
     head.push(el('th', { class: 'hide-sm', text: 'Kenderaan / tempat duduk' }), el('th', { text: 'Status' }));
     if (showPaid()) head.push(el('th', { text: 'Bayar' }));
     head.push(el('th', { class: 'act' }));
@@ -313,7 +316,7 @@
         el('td', { class: 'n', text: m.status === 'out' ? '' : String(++n) }),
         el('td', null, nameCell)
       ];
-      if (KNOWN) {
+      if (showAge) {
         var age = ageOf(m);
         row.push(el('td', { class: 'num', title: m.dob ? 'Lahir ' + fmtDate(m.dob) : 'Tiada tarikh lahir', text: age === null ? '—' : String(age) }));
       }
@@ -477,7 +480,7 @@
     }
     var tb = el('tbody');
     TRIP.budget.forEach(function (c) {
-      var sub = [c.paid_by ? 'Dibayar oleh ' + c.paid_by : '', c.note].filter(Boolean);
+      var sub = [c.day ? fmtLong(c.day) : '', c.paid_by ? 'Dibayar oleh ' + c.paid_by : '', c.note].filter(Boolean);
       tb.appendChild(el('tr', null, [
         el('td', null, [c.item].concat(sub.map(function (s) { return el('span', { class: 'sub', text: s }); }))),
         el('td', { class: 'hide-sm', text: c.per === 'person' ? 'Seorang' : 'Seluruh kumpulan' }),
@@ -581,6 +584,7 @@
     ]; } },
     budget: { title: 'Kos', fields: function () { return [
       ['item', 'Perkara', 'text', { req: true, max: 80, ph: 'cth. Sewa van, Yuran masuk taman' }],
+      ['day', 'Tarikh', 'date', { help: 'Pilihan. Harga mungkin berbeza pada hujung minggu atau musim puncak.' }],
       [['amount', 'Jumlah (' + (TRIP.currency || '') + ')', 'number', {}], ['per', 'Pembahagian', 'select', { opts: [['total', 'Untuk seluruh kumpulan'], ['person', 'Seorang']] }]],
       ['paid_by', 'Dibayar oleh', 'text', { max: 80, list: memberNames() }],
       ['note', 'Catatan', 'text', { max: 200 }]
@@ -857,7 +861,7 @@
     },
     budget: function () {
       var out = ['*' + TRIP.title + ' – Bajet*', ''];
-      TRIP.budget.forEach(function (c) { out.push('• ' + c.item + ': ' + money(c.amount) + (c.per === 'person' ? ' seorang' : '')); });
+      TRIP.budget.forEach(function (c) { out.push('• ' + c.item + (c.day ? ' (' + fmtLong(c.day) + ')' : '') + ': ' + money(c.amount) + (c.per === 'person' ? ' seorang' : '')); });
       out.push('');
       Array.from(document.querySelectorAll('#budStats .stat')).forEach(function (s) { out.push('*' + s.querySelector('small').textContent + ':* ' + s.querySelector('b').textContent); });
       return out;

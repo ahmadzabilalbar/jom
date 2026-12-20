@@ -46,7 +46,7 @@ const COLLS = [
         'packed' => 'bool', 'note' => 's200'],
     // Documents: the file itself is added by the upload action (api.php); this is what can be edited after.
     'docs' => ['title' => 's120*', 'note' => 's300', 'private' => 'bool'],
-    'budget' => ['item' => 's80*', 'amount' => 'num', 'per' => 'enum:total,person', 'paid_by' => 's80', 'note' => 's200'],
+    'budget' => ['item' => 's80*', 'amount' => 'num', 'per' => 'enum:total,person', 'paid_by' => 's80', 'note' => 's200', 'day' => 'date'],
 ];
 const FIELD_LABELS = [
     'what' => 'aktiviti', 'day' => 'hari', 'time' => 'masa', 'where' => 'tempat', 'name' => 'nama', 'phone' => 'telefon',
