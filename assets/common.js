@@ -8,9 +8,9 @@ var Jom = (function () {
       credentials: 'same-origin'
     });
     var data;
-    try { data = await res.json(); } catch (e) { throw new Error('Unexpected server reply (HTTP ' + res.status + ').'); }
+    try { data = await res.json(); } catch (e) { throw new Error('Respons pelayan tidak dijangka (HTTP ' + res.status + ').'); }
     if (!data.ok) {
-      var err = new Error(data.error || 'Something went wrong.');
+      var err = new Error(data.error || 'Ralat berlaku.');
       err.status = res.status;
       throw err;
     }

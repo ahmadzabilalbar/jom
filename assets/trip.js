@@ -16,15 +16,15 @@
     if (!d) return '';
     var o = { weekday: 'short', day: 'numeric', month: 'short' };
     if (withYear) o.year = 'numeric';
-    return d.toLocaleDateString('en-GB', o);
+    return d.toLocaleDateString('ms-MY', o);
   }
   function dateRange(a, b) {
     if (!a) return '';
     if (!b || b === a) return fmtDay(a, true);
     var da = parseDay(a), db = parseDay(b);
     var sameY = da.getFullYear() === db.getFullYear();
-    return da.toLocaleDateString('en-GB', sameY ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' }) +
-      ' – ' + db.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+    return da.toLocaleDateString('ms-MY', sameY ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' }) +
+      ' – ' + db.toLocaleDateString('ms-MY', { day: 'numeric', month: 'short', year: 'numeric' });
   }
   function daysBetween(a, b) { return Math.round((parseDay(b) - parseDay(a)) / 86400000); }
   function todayStr() {
@@ -56,7 +56,7 @@
   }
   var PENCIL = '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>';
   function editBtn(coll, item, label) {
-    return iconBtn('Edit ' + label, PENCIL, function () { openForm(coll, item); });
+    return iconBtn('Sunting ' + label, PENCIL, function () { openForm(coll, item); });
   }
   function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); return node; }
   function $(id) { return document.getElementById(id); }
@@ -76,18 +76,18 @@
       hero.style.removeProperty('--hero-img');
     }
     var k = clear($('kicker'));
-    var labels = { public: 'Public', unlisted: 'Anyone with the link', private: 'Private' };
+    var labels = { public: 'Awam', unlisted: 'Sesiapa dengan pautan', private: 'Peribadi' };
     k.appendChild(el('span', { class: 'pill vis', text: labels[t.visibility] || t.visibility }));
     if (t.start) {
       var end = t.end || t.start, today = todayStr(), txt;
-      if (end < today) txt = 'Done';
-      else if (t.start <= today) txt = 'Happening now';
-      else { var n = daysBetween(today, t.start); txt = n === 1 ? 'Tomorrow' : 'In ' + n + ' days'; }
+      if (end < today) txt = 'Selesai';
+      else if (t.start <= today) txt = 'Sedang berlangsung';
+      else { var n = daysBetween(today, t.start); txt = n === 1 ? 'Esok' : n + ' hari lagi'; }
       k.appendChild(el('span', { class: 'pill vis', text: txt }));
     }
     var meta = clear($('tMeta'));
-    [['Dates', dateRange(t.start, t.end) + (t.start && t.end && t.end !== t.start ? ' (' + (daysBetween(t.start, t.end) + 1) + ' days)' : '')],
-      ['Destination', t.destination], ['Meet', t.meet], ['Contact', t.contact]].forEach(function (p) {
+    [['Tarikh', dateRange(t.start, t.end) + (t.start && t.end && t.end !== t.start ? ' (' + (daysBetween(t.start, t.end) + 1) + ' hari)' : '')],
+      ['Destinasi', t.destination], ['Berkumpul', t.meet], ['Hubungi', t.contact]].forEach(function (p) {
       if (p[1]) meta.appendChild(el('span', null, [el('b', { text: p[0] }), p[1]]));
     });
     meta.hidden = !meta.firstChild;
@@ -100,9 +100,9 @@
     if (t.summary) b.appendChild(el('p', { class: 'prose', text: t.summary }));
     if (notes.length) b.appendChild(el('ul', { class: 'notes' }, notes.map(function (n) { return el('li', { text: n }); })));
     if (!t.summary && !notes.length) {
-      b.appendChild(el('p', { class: 'empty', text: CAN_EDIT ? 'Add dates, destination, meeting point and notes with “Edit details”.' : 'No details yet.' }));
+      b.appendChild(el('p', { class: 'empty', text: CAN_EDIT ? 'Tambah tarikh, destinasi, tempat berkumpul dan catatan melalui “Sunting maklumat”.' : 'Belum ada maklumat.' }));
     }
-    b.appendChild(el('p', { class: 'hint', style: 'margin:16px 0 0' , text: 'Organised by ' + (t.owner_name || t.owner) + '.' }));
+    b.appendChild(el('p', { class: 'hint', style: 'margin:16px 0 0' , text: 'Dianjurkan oleh ' + (t.owner_name || t.owner) + '.' }));
   }
 
   // ---------- tentative ----------
@@ -111,7 +111,7 @@
     var items = TRIP.plan.map(function (p, i) { return [p, i]; });
     $('planCount').textContent = items.length ? '(' + items.length + ')' : '';
     if (!items.length) {
-      b.appendChild(el('p', { class: 'empty', text: CAN_EDIT ? 'No activities yet. Add the first one with “+ Activity”.' : 'The tentative has not been set yet.' }));
+      b.appendChild(el('p', { class: 'empty', text: CAN_EDIT ? 'Belum ada aktiviti. Tambah yang pertama melalui “+ Aktiviti”.' : 'Tentatif belum ditetapkan.' }));
       return;
     }
     items.sort(function (a, c) {
@@ -130,10 +130,10 @@
     });
     groups.forEach(function (g) {
       var head;
-      if (!g.day) head = el('h3', null, ['Unscheduled']);
+      if (!g.day) head = el('h3', null, ['Belum dijadualkan']);
       else {
         var n = TRIP.start ? daysBetween(TRIP.start, g.day) + 1 : 0;
-        head = n >= 1 ? el('h3', null, ['Day ' + n, el('small', { text: fmtDay(g.day, true) })]) : el('h3', null, [fmtDay(g.day, true)]);
+        head = n >= 1 ? el('h3', null, ['Hari ' + n, el('small', { text: fmtDay(g.day, true) })]) : el('h3', null, [fmtDay(g.day, true)]);
       }
       var tb = el('tbody');
       g.rows.forEach(function (p) {
@@ -149,18 +149,18 @@
   }
 
   // ---------- members ----------
-  var STATUS = { going: 'Going', maybe: 'Maybe', out: 'Not going' };
+  var STATUS = { going: 'Pergi', maybe: 'Mungkin', out: 'Tidak pergi' };
   function renderMembers() {
     var going = byStatus('going'), maybe = byStatus('maybe'), out = byStatus('out');
-    $('memCount').textContent = TRIP.members.length ? '(' + going.length + ' going)' : '';
+    $('memCount').textContent = TRIP.members.length ? '(' + going.length + ' pergi)' : '';
     var st = clear($('memStats'));
     if (TRIP.members.length) {
-      [['going', 'Going', going.length], ['maybe', 'Maybe', maybe.length], ['out', 'Not going', out.length]].forEach(function (s) {
+      [['going', 'Pergi', going.length], ['maybe', 'Mungkin', maybe.length], ['out', 'Tidak pergi', out.length]].forEach(function (s) {
         st.appendChild(el('div', { class: 'stat ' + s[0] }, [el('small', { text: s[1] }), el('b', { text: String(s[2]) })]));
       });
       if (KNOWN) {
         var paid = going.filter(function (m) { return m.paid; }).length;
-        st.appendChild(el('div', { class: 'stat money' }, [el('small', { text: 'Paid' }), el('b', { text: paid + ' / ' + going.length })]));
+        st.appendChild(el('div', { class: 'stat money' }, [el('small', { text: 'Sudah bayar' }), el('b', { text: paid + ' / ' + going.length })]));
       }
     }
     st.hidden = !TRIP.members.length;
@@ -168,18 +168,18 @@
 
     var b = clear($('memBody'));
     if (!TRIP.members.length) {
-      b.appendChild(el('p', { class: 'empty', text: CAN_EDIT ? 'No members yet. Add people with “+ Member”.' : 'Nobody has been added yet.' }));
+      b.appendChild(el('p', { class: 'empty', text: CAN_EDIT ? 'Belum ada ahli. Tambah orang melalui “+ Ahli”.' : 'Belum ada sesiapa ditambah.' }));
       return;
     }
-    var head = [el('th', { class: 'n', text: '#' }), el('th', { text: 'Name' }), el('th', { class: 'hide-sm', text: 'Ride / seat' }), el('th', { text: 'Status' })];
-    if (KNOWN) head.push(el('th', { text: 'Paid' }));
+    var head = [el('th', { class: 'n', text: '#' }), el('th', { text: 'Nama' }), el('th', { class: 'hide-sm', text: 'Kenderaan / tempat duduk' }), el('th', { text: 'Status' })];
+    if (KNOWN) head.push(el('th', { text: 'Bayar' }));
     head.push(el('th', { class: 'act' }));
     var tb = el('tbody');
     var n = 0;
     going.concat(maybe, out).forEach(function (m) {
       var nameCell = [el('span', { class: 'nm', text: m.name })];
       if (m.role) nameCell.push(el('span', { class: 'tag', text: m.role }));
-      if (m.self && CAN_EDIT) nameCell.push(el('span', { class: 'tag new', title: 'Added themselves through the sign-up form', text: 'signed up' }));
+      if (m.self && CAN_EDIT) nameCell.push(el('span', { class: 'tag new', title: 'Mendaftar sendiri melalui borang', text: 'daftar sendiri' }));
       if (m.ride) nameCell.push(el('span', { class: 'sub show-sm', text: m.ride }));
       if (KNOWN && m.phone) nameCell.push(el('span', { class: 'sub' }, [el('a', { href: 'tel:' + m.phone.replace(/[^+0-9]/g, ''), text: m.phone })]));
       if (KNOWN && m.note) nameCell.push(el('span', { class: 'sub', text: m.note }));
@@ -190,7 +190,7 @@
         el('td', null, [el('span', { class: 'pill ' + (m.status || 'going'), text: STATUS[m.status || 'going'] })])
       ];
       if (KNOWN) {
-        var cb = el('input', { type: 'checkbox', 'aria-label': m.name + ' has paid', checked: !!m.paid, disabled: !CAN_EDIT, style: 'width:19px;height:19px;accent-color:var(--ok)' });
+        var cb = el('input', { type: 'checkbox', 'aria-label': m.name + ' sudah bayar', checked: !!m.paid, disabled: !CAN_EDIT, style: 'width:19px;height:19px;accent-color:var(--ok)' });
         cb.checked = !!m.paid;
         cb.addEventListener('change', function () { quickSave('members', m, { paid: cb.checked }, cb); });
         row.push(el('td', null, [cb]));
@@ -207,14 +207,14 @@
     if (!TRIP.joinable || CAN_EDIT) return;
     var mine = localStorage.getItem('jom-joined-' + SLUG);
     if (mine) {
-      box.appendChild(el('p', { class: 'hint', text: 'You signed up as ' + mine + '. To change it, contact the organiser.' }));
+      box.appendChild(el('p', { class: 'hint', text: 'Anda telah mendaftar sebagai ' + mine + '. Untuk mengubahnya, hubungi penganjur.' }));
       return;
     }
     var f = el('form', { class: 'inline-form', style: 'margin:0 0 20px;padding:16px;background:var(--soft);border:1px solid var(--line);border-radius:8px' }, [
-      el('label', { class: 'f', style: 'margin:0' }, [el('span', { text: 'Your name' }), el('input', { type: 'text', name: 'name', maxlength: '80', required: true, value: ME ? ME.name : '' })]),
-      el('label', { class: 'f', style: 'margin:0' }, [el('span', { text: 'Phone (optional)' }), el('input', { type: 'tel', name: 'phone', maxlength: '30', autocomplete: 'tel' })]),
-      el('label', { class: 'f', style: 'margin:0;flex-basis:120px' }, [el('span', { text: 'Coming?' }), el('select', { name: 'status' }, [el('option', { value: 'going', text: 'Going' }), el('option', { value: 'maybe', text: 'Maybe' })])]),
-      el('button', { class: 'btn', type: 'submit', text: 'Join trip' })
+      el('label', { class: 'f', style: 'margin:0' }, [el('span', { text: 'Nama anda' }), el('input', { type: 'text', name: 'name', maxlength: '80', required: true, value: ME ? ME.name : '' })]),
+      el('label', { class: 'f', style: 'margin:0' }, [el('span', { text: 'Telefon (pilihan)' }), el('input', { type: 'tel', name: 'phone', maxlength: '30', autocomplete: 'tel' })]),
+      el('label', { class: 'f', style: 'margin:0;flex-basis:120px' }, [el('span', { text: 'Ikut serta?' }), el('select', { name: 'status' }, [el('option', { value: 'going', text: 'Pergi' }), el('option', { value: 'maybe', text: 'Mungkin' })])]),
+      el('button', { class: 'btn', type: 'submit', text: 'Sertai trip' })
     ]);
     f.addEventListener('submit', async function (ev) {
       ev.preventDefault();
@@ -225,10 +225,10 @@
         var r = await Jom.api({ action: 'join', t: SLUG, name: name, phone: f.elements.phone.value, status: f.elements.status.value });
         localStorage.setItem('jom-joined-' + SLUG, name);
         apply(r);
-        Jom.toast('You are on the list.');
+        Jom.toast('Nama anda telah disenaraikan.');
       } catch (e) { Jom.toast(e.message, true); btn.disabled = false; }
     });
-    box.appendChild(el('p', { class: 'hint', text: 'Joining this trip? Add your name. Only the organisers see your phone number.' }));
+    box.appendChild(el('p', { class: 'hint', text: 'Mahu sertai trip ini? Tambah nama anda. Hanya penganjur dapat melihat nombor telefon anda.' }));
     box.appendChild(f);
   }
 
@@ -242,12 +242,12 @@
     var packed = group.filter(function (g) { return g.packed; }).length;
     $('gearCount').textContent = TRIP.gear.length ? '(' + TRIP.gear.length + ')' : '';
     if (!TRIP.gear.length) {
-      b.appendChild(el('p', { class: 'empty', text: CAN_EDIT ? 'Nothing listed yet. Add shared gear (tent, stove, first-aid kit) or personal items everyone should bring.' : 'The bring list is empty.' }));
+      b.appendChild(el('p', { class: 'empty', text: CAN_EDIT ? 'Belum ada senarai. Tambah peralatan bersama (khemah, dapur, peti pertolongan cemas) atau barang peribadi yang setiap orang perlu bawa.' : 'Senarai barang masih kosong.' }));
       return;
     }
     function list(items, isGroup) {
       var my = ticks();
-      if (!items.length) return el('ul', { class: 'checks' }, [el('li', null, [el('p', { class: 'empty', text: 'Nothing here yet.' })])]);
+      if (!items.length) return el('ul', { class: 'checks' }, [el('li', null, [el('p', { class: 'empty', text: 'Belum ada apa-apa.' })])]);
       return el('ul', { class: 'checks' }, items.map(function (g) {
         var on = isGroup ? !!g.packed : !!my[g.id];
         var cb = el('input', { type: 'checkbox', disabled: isGroup && !CAN_EDIT });
@@ -260,19 +260,19 @@
           renderGear();
         });
         var txt = [el('span', { class: 'item', text: g.item }), g.qty ? el('span', { class: 'q', text: ' × ' + g.qty }) : null];
-        if (isGroup) txt.push(el('span', { class: 'sub', text: g.who ? 'Brought by ' + g.who : 'Not assigned yet' }));
+        if (isGroup) txt.push(el('span', { class: 'sub', text: g.who ? 'Dibawa oleh ' + g.who : 'Belum ditetapkan' }));
         if (g.note) txt.push(el('span', { class: 'sub', text: g.note }));
         return el('li', { class: on ? 'done' : null }, [el('label', null, [cb, el('span', { class: 'txt' }, txt)]), editBtn('gear', g, g.item)]);
       }));
     }
     var myN = personal.filter(function (g) { return ticks()[g.id]; }).length;
     if (group.length) {
-      b.appendChild(el('div', { class: 'bar', title: packed + ' of ' + group.length + ' shared items packed' }, [el('i', { style: 'width:' + Math.round(packed / group.length * 100) + '%' })]));
+      b.appendChild(el('div', { class: 'bar', title: packed + ' daripada ' + group.length + ' peralatan bersama sudah siap' }, [el('i', { style: 'width:' + Math.round(packed / group.length * 100) + '%' })]));
     }
     b.appendChild(el('div', { class: 'cols' }, [
-      el('div', { class: 'box' }, [el('h3', null, ['Shared gear', el('span', { class: 'count', text: packed + ' / ' + group.length + ' packed' })]), list(group, true)]),
-      el('div', { class: 'box' }, [el('h3', null, ['Everyone brings', el('span', { class: 'count', text: personal.length ? myN + ' / ' + personal.length + ' ticked' : '' })]), list(personal, false),
-        personal.length ? el('p', { class: 'hint', style: 'margin:0;padding:0 16px 12px', text: 'Your ticks are saved on this device only.' }) : null])
+      el('div', { class: 'box' }, [el('h3', null, ['Peralatan bersama', el('span', { class: 'count', text: packed + ' / ' + group.length + ' siap' })]), list(group, true)]),
+      el('div', { class: 'box' }, [el('h3', null, ['Bawa sendiri', el('span', { class: 'count', text: personal.length ? myN + ' / ' + personal.length + ' ditanda' : '' })]), list(personal, false),
+        personal.length ? el('p', { class: 'hint', style: 'margin:0;padding:0 16px 12px', text: 'Tanda anda disimpan pada peranti ini sahaja.' }) : null])
     ]));
   }
 
@@ -287,26 +287,26 @@
     var st = clear($('budStats'));
     st.hidden = !TRIP.budget.length;
     if (TRIP.budget.length) {
-      st.appendChild(el('div', { class: 'stat money' }, [el('small', { text: 'Total' }), el('b', { text: money(total) })]));
-      st.appendChild(el('div', { class: 'stat going' }, [el('small', { text: 'Per person' }), el('b', { text: perHead === null ? '—' : money(perHead) }),
-        el('span', { class: 'sub', style: 'display:block;color:var(--muted);font-size:.88rem', text: going ? 'split between ' + going + ' going' : 'nobody marked going yet' })]));
+      st.appendChild(el('div', { class: 'stat money' }, [el('small', { text: 'Jumlah' }), el('b', { text: money(total) })]));
+      st.appendChild(el('div', { class: 'stat going' }, [el('small', { text: 'Seorang' }), el('b', { text: perHead === null ? '—' : money(perHead) }),
+        el('span', { class: 'sub', style: 'display:block;color:var(--muted);font-size:.88rem', text: going ? 'dibahagi antara ' + going + ' orang yang pergi' : 'belum ada yang ditanda pergi' })]));
     }
     var b = clear($('budBody'));
     if (!TRIP.budget.length) {
-      b.appendChild(el('p', { class: 'empty', text: CAN_EDIT ? 'No costs yet. Add transport, food, entry fees… Costs can be for the whole group or per person.' : 'No budget yet.' }));
+      b.appendChild(el('p', { class: 'empty', text: CAN_EDIT ? 'Belum ada kos. Tambah pengangkutan, makanan, yuran masuk… Kos boleh untuk seluruh kumpulan atau seorang.' : 'Belum ada bajet.' }));
       return;
     }
     var tb = el('tbody');
     TRIP.budget.forEach(function (c) {
-      var sub = [c.paid_by ? 'Paid by ' + c.paid_by : '', c.note].filter(Boolean);
+      var sub = [c.paid_by ? 'Dibayar oleh ' + c.paid_by : '', c.note].filter(Boolean);
       tb.appendChild(el('tr', null, [
         el('td', null, [c.item].concat(sub.map(function (s) { return el('span', { class: 'sub', text: s }); }))),
-        el('td', { class: 'hide-sm', text: c.per === 'person' ? 'Per person' : 'Whole group' }),
-        el('td', { class: 'num', text: money(c.amount) + (c.per === 'person' ? ' pp' : '') }),
+        el('td', { class: 'hide-sm', text: c.per === 'person' ? 'Seorang' : 'Seluruh kumpulan' }),
+        el('td', { class: 'num', text: money(c.amount) + (c.per === 'person' ? ' seorang' : '') }),
         el('td', { class: 'act' }, [editBtn('budget', c, c.item)])
       ]));
     });
-    b.appendChild(el('table', null, [el('thead', null, [el('tr', null, [el('th', { text: 'Item' }), el('th', { class: 'hide-sm', text: 'Split' }), el('th', { class: 'num', text: 'Amount' }), el('th', { class: 'act' })])]), tb]));
+    b.appendChild(el('table', null, [el('thead', null, [el('tr', null, [el('th', { text: 'Perkara' }), el('th', { class: 'hide-sm', text: 'Pembahagian' }), el('th', { class: 'num', text: 'Jumlah' }), el('th', { class: 'act' })])]), tb]));
   }
 
   function render() {
@@ -329,52 +329,52 @@
   // Field: [key, label, type, extra]; type: text|textarea|date|number|url|tel|select|check
   function memberNames() { return TRIP.members.filter(function (m) { return m.status !== 'out'; }).map(function (m) { return m.name; }); }
   var FORMS = {
-    trip: { title: 'Trip details', fields: function () {
+    trip: { title: 'Maklumat trip', fields: function () {
       var f = [
-        ['title', 'Trip name', 'text', { req: true, max: 100 }],
-        ['tagline', 'One-line description', 'text', { max: 160, ph: 'e.g. 3D2N camping by the waterfall' }],
-        ['destination', 'Destination', 'text', { max: 120 }],
-        [['start', 'Start date', 'date'], ['end', 'End date', 'date', { help: 'Leave empty for a day trip.' }]],
-        ['meet', 'Meeting point and time', 'text', { max: 160, ph: 'e.g. Main gate, 6:30 am' }],
-        ['contact', 'Organiser contact', 'text', { max: 160, ph: 'e.g. Ali 012-345 6789' }],
-        ['summary', 'About this trip', 'textarea', { max: 1500 }],
-        ['notes', 'Important notes', 'textarea', { max: 3000, help: 'One per line. Shown as a list.' }],
-        [['cover', 'Cover photo link', 'url', { help: 'Optional. A link to an image (https://…).' }], ['currency', 'Currency', 'text', { max: 6 }]]
+        ['title', 'Nama trip', 'text', { req: true, max: 100 }],
+        ['tagline', 'Penerangan ringkas', 'text', { max: 160, ph: 'cth. Berkhemah 3H2M di tepi air terjun' }],
+        ['destination', 'Destinasi', 'text', { max: 120 }],
+        [['start', 'Tarikh mula', 'date'], ['end', 'Tarikh tamat', 'date', { help: 'Biarkan kosong untuk trip sehari.' }]],
+        ['meet', 'Tempat dan masa berkumpul', 'text', { max: 160, ph: 'cth. Pintu utama, 6:30 pagi' }],
+        ['contact', 'Hubungi penganjur', 'text', { max: 160, ph: 'cth. Ali 012-345 6789' }],
+        ['summary', 'Tentang trip ini', 'textarea', { max: 1500 }],
+        ['notes', 'Catatan penting', 'textarea', { max: 3000, help: 'Satu catatan setiap baris. Dipaparkan sebagai senarai.' }],
+        [['cover', 'Pautan gambar muka depan', 'url', { help: 'Pilihan. Pautan ke gambar (https://…).' }], ['currency', 'Mata wang', 'text', { max: 6 }]]
       ];
       if (IS_OWNER) {
-        f.push(['visibility', 'Who can see this trip', 'select', { opts: [['private', 'Private: only people I add (they sign in)'], ['unlisted', 'Anyone with the link (not listed)'], ['public', 'Public: listed on the home page']] }]);
-        f.push(['joinable', 'Let visitors add themselves to the member list', 'check', { help: 'Shows a “Join trip” form to anyone who can see the trip.' }]);
+        f.push(['visibility', 'Siapa boleh melihat trip ini', 'select', { opts: [['private', 'Peribadi: hanya orang yang saya tambah (perlu log masuk)'], ['unlisted', 'Sesiapa dengan pautan (tidak disenaraikan)'], ['public', 'Awam: disenaraikan di halaman utama']] }]);
+        f.push(['joinable', 'Benarkan pelawat menambah diri ke senarai ahli', 'check', { help: 'Memaparkan borang “Sertai trip” kepada sesiapa yang boleh melihat trip ini.' }]);
       }
       return f;
     } },
-    plan: { title: 'Activity', fields: function () { return [
-      [['day', 'Day', 'date', { help: dayHelp() }], ['time', 'Time', 'text', { max: 30, ph: 'e.g. 7:30 am' }]],
-      ['what', 'Activity', 'text', { req: true, max: 200 }],
-      ['where', 'Place', 'text', { max: 120 }],
-      ['note', 'Note', 'textarea', { max: 500 }]
+    plan: { title: 'Aktiviti', fields: function () { return [
+      [['day', 'Hari', 'date', { help: dayHelp() }], ['time', 'Masa', 'text', { max: 30, ph: 'cth. 7:30 pagi' }]],
+      ['what', 'Aktiviti', 'text', { req: true, max: 200 }],
+      ['where', 'Tempat', 'text', { max: 120 }],
+      ['note', 'Catatan', 'textarea', { max: 500 }]
     ]; } },
-    members: { title: 'Member', fields: function () { return [
-      ['name', 'Name', 'text', { req: true, max: 80 }],
-      [['phone', 'Phone', 'tel', { max: 30, help: 'Only people on the trip list see it.' }], ['role', 'Role', 'text', { max: 40, ph: 'e.g. Leader, Driver, Medic', list: ['Leader', 'Assistant leader', 'Driver', 'Medic', 'Treasurer', 'Cook', 'Photographer', 'Sweeper'] }]],
-      [['status', 'Status', 'select', { opts: [['going', 'Going'], ['maybe', 'Maybe'], ['out', 'Not going']] }], ['ride', 'Ride / seat', 'text', { max: 60, ph: 'e.g. Car 1 (Ali)' }]],
-      ['paid', 'Paid', 'check'],
-      ['note', 'Note', 'textarea', { max: 300, help: 'e.g. allergies, arrives late. Only people on the trip list see it.' }]
+    members: { title: 'Ahli', fields: function () { return [
+      ['name', 'Nama', 'text', { req: true, max: 80 }],
+      [['phone', 'Telefon', 'tel', { max: 30, help: 'Hanya orang dalam senarai trip dapat melihatnya.' }], ['role', 'Peranan', 'text', { max: 40, ph: 'cth. Ketua, Pemandu, Paramedik', list: ['Ketua', 'Penolong ketua', 'Pemandu', 'Paramedik', 'Bendahari', 'Tukang masak', 'Jurugambar', 'Penyapu (sweeper)'] }]],
+      [['status', 'Status', 'select', { opts: [['going', 'Pergi'], ['maybe', 'Mungkin'], ['out', 'Tidak pergi']] }], ['ride', 'Kenderaan / tempat duduk', 'text', { max: 60, ph: 'cth. Kereta 1 (Ali)' }]],
+      ['paid', 'Sudah bayar', 'check'],
+      ['note', 'Catatan', 'textarea', { max: 300, help: 'cth. alahan, tiba lewat. Hanya orang dalam senarai trip dapat melihatnya.' }]
     ]; } },
-    gear: { title: 'Item to bring', fields: function () { return [
-      [['item', 'Item', 'text', { req: true, max: 80 }], ['qty', 'Quantity', 'text', { max: 20, ph: 'e.g. 2, 5 L' }]],
-      ['kind', 'Type', 'select', { opts: [['group', 'Shared gear: one person brings it for the group'], ['personal', 'Everyone brings their own']] }],
-      ['who', 'Brought by', 'text', { max: 80, list: memberNames(), help: 'For shared gear.' }],
-      ['packed', 'Packed / ready', 'check'],
-      ['note', 'Note', 'text', { max: 200 }]
+    gear: { title: 'Barang', fields: function () { return [
+      [['item', 'Barang', 'text', { req: true, max: 80 }], ['qty', 'Kuantiti', 'text', { max: 20, ph: 'cth. 2, 5 L' }]],
+      ['kind', 'Jenis', 'select', { opts: [['group', 'Peralatan bersama: seorang bawa untuk kumpulan'], ['personal', 'Setiap orang bawa sendiri']] }],
+      ['who', 'Dibawa oleh', 'text', { max: 80, list: memberNames(), help: 'Untuk peralatan bersama.' }],
+      ['packed', 'Sudah siap / dikemas', 'check'],
+      ['note', 'Catatan', 'text', { max: 200 }]
     ]; } },
-    budget: { title: 'Cost', fields: function () { return [
-      ['item', 'Item', 'text', { req: true, max: 80, ph: 'e.g. Van rental, Park entry' }],
-      [['amount', 'Amount (' + (TRIP.currency || '') + ')', 'number', {}], ['per', 'Split', 'select', { opts: [['total', 'For the whole group'], ['person', 'Per person']] }]],
-      ['paid_by', 'Paid by', 'text', { max: 80, list: memberNames() }],
-      ['note', 'Note', 'text', { max: 200 }]
+    budget: { title: 'Kos', fields: function () { return [
+      ['item', 'Perkara', 'text', { req: true, max: 80, ph: 'cth. Sewa van, Yuran masuk taman' }],
+      [['amount', 'Jumlah (' + (TRIP.currency || '') + ')', 'number', {}], ['per', 'Pembahagian', 'select', { opts: [['total', 'Untuk seluruh kumpulan'], ['person', 'Seorang']] }]],
+      ['paid_by', 'Dibayar oleh', 'text', { max: 80, list: memberNames() }],
+      ['note', 'Catatan', 'text', { max: 200 }]
     ]; } }
   };
-  function dayHelp() { return TRIP.start ? 'Trip starts ' + fmtDay(TRIP.start, true) + '.' : ''; }
+  function dayHelp() { return TRIP.start ? 'Trip bermula ' + fmtDay(TRIP.start, true) + '.' : ''; }
 
   var dlg = $('dlg'), dlgForm = dlg.querySelector('form'), current = null;
   function field(def, item) {
@@ -411,7 +411,7 @@
     item = item || null;
     var data = Object.assign({}, kind === 'trip' ? TRIP : (item || defaults(kind)));
     current = { kind: kind, id: item ? item.id : '' };
-    $('dlgTitle').textContent = kind === 'trip' ? spec.title : (item ? 'Edit ' : 'Add ') + spec.title.toLowerCase();
+    $('dlgTitle').textContent = kind === 'trip' ? spec.title : (item ? 'Sunting ' : 'Tambah ') + spec.title.toLowerCase();
     showErr('');
     var box = clear($('dlgFields'));
     spec.fields().forEach(function (def) {
@@ -420,16 +420,16 @@
     });
     var foot = clear($('dlgFoot'));
     if (item && kind !== 'trip') {
-      var del = el('button', { type: 'button', class: 'btn danger', text: 'Delete' });
+      var del = el('button', { type: 'button', class: 'btn danger', text: 'Padam' });
       del.addEventListener('click', function () {
-        if (!del.classList.contains('armed')) { del.classList.add('armed'); del.textContent = 'Click again to delete'; return; }
+        if (!del.classList.contains('armed')) { del.classList.add('armed'); del.textContent = 'Klik sekali lagi untuk padam'; return; }
         submit('remove');
       });
       foot.appendChild(del);
     }
     foot.appendChild(el('span', { class: 'sp' }));
-    foot.appendChild(el('button', { type: 'button', class: 'btn ghost', 'data-close': '1', text: 'Cancel' }));
-    foot.appendChild(el('button', { type: 'submit', class: 'btn', value: 'save', text: item || kind === 'trip' ? 'Save' : 'Add' }));
+    foot.appendChild(el('button', { type: 'button', class: 'btn ghost', 'data-close': '1', text: 'Batal' }));
+    foot.appendChild(el('button', { type: 'submit', class: 'btn', value: 'save', text: item || kind === 'trip' ? 'Simpan' : 'Tambah' }));
     if (!dlg.open) dlg.showModal();
     var first = box.querySelector('input:not([type=checkbox]),textarea,select');
     if (first) first.focus();
@@ -460,7 +460,7 @@
     try {
       apply(await Jom.api(body));
       dlg.close();
-      Jom.toast(mode === 'remove' ? 'Deleted.' : 'Saved.');
+      Jom.toast(mode === 'remove' ? 'Dipadam.' : 'Disimpan.');
     } catch (e) {
       showErr(e.message);
     }
@@ -475,38 +475,38 @@
   // ---------- sharing (owner) ----------
   function openAccess() {
     current = { kind: 'access' };
-    $('dlgTitle').textContent = 'Sharing';
+    $('dlgTitle').textContent = 'Perkongsian';
     showErr('');
     var box = clear($('dlgFields'));
-    var vis = { private: 'Private: only you and the people below, after signing in.', unlisted: 'Anyone with the link can view. Not listed on the home page.', public: 'Public: listed on the home page, anyone can view.' };
-    box.appendChild(el('p', { style: 'margin:0 0 6px' }, [el('b', { text: 'Visibility: ' }), vis[TRIP.visibility]]));
-    box.appendChild(el('p', { class: 'hint', text: 'Change it in “Edit details”. Phone numbers, payments and member notes are only shown to the people below.' }));
+    var vis = { private: 'Peribadi: hanya anda dan orang di bawah, selepas log masuk.', unlisted: 'Sesiapa dengan pautan boleh melihat. Tidak disenaraikan di halaman utama.', public: 'Awam: disenaraikan di halaman utama, sesiapa boleh melihat.' };
+    box.appendChild(el('p', { style: 'margin:0 0 6px' }, [el('b', { text: 'Keterlihatan: ' }), vis[TRIP.visibility]]));
+    box.appendChild(el('p', { class: 'hint', text: 'Ubah melalui “Sunting maklumat”. Nombor telefon, status bayaran dan catatan ahli hanya dipaparkan kepada orang di bawah.' }));
     var link = location.origin + location.pathname + '?t=' + SLUG;
-    var linkIn = el('input', { type: 'text', readonly: true, value: link, 'aria-label': 'Trip link' });
-    box.appendChild(el('div', { class: 'inline-form', style: 'margin-bottom:20px' }, [linkIn, el('button', { type: 'button', class: 'btn ghost', text: 'Copy link', onclick: async function () { Jom.toast(await Jom.copyText(link) ? 'Link copied.' : 'Could not copy.', false); } })]));
+    var linkIn = el('input', { type: 'text', readonly: true, value: link, 'aria-label': 'Pautan trip' });
+    box.appendChild(el('div', { class: 'inline-form', style: 'margin-bottom:20px' }, [linkIn, el('button', { type: 'button', class: 'btn ghost', text: 'Salin pautan', onclick: async function () { Jom.toast(await Jom.copyText(link) ? 'Pautan disalin.' : 'Gagal menyalin.', false); } })]));
 
-    box.appendChild(el('h3', { style: 'margin:0 0 8px', text: 'People' }));
+    box.appendChild(el('h3', { style: 'margin:0 0 8px', text: 'Orang' }));
     var tb = el('tbody');
-    tb.appendChild(el('tr', null, [el('td', null, [TRIP.owner_name || TRIP.owner, el('span', { class: 'sub', text: '@' + TRIP.owner })]), el('td', { text: 'Owner' }), el('td')]));
+    tb.appendChild(el('tr', null, [el('td', null, [TRIP.owner_name || TRIP.owner, el('span', { class: 'sub', text: '@' + TRIP.owner })]), el('td', { text: 'Pemilik' }), el('td')]));
     Object.keys(TRIP.access || {}).forEach(function (u) {
-      var sel = el('select', { 'aria-label': 'Role for ' + u, style: 'min-height:36px;padding:4px 8px' }, [el('option', { value: 'editor', text: 'Can edit' }), el('option', { value: 'viewer', text: 'Can view' })]);
+      var sel = el('select', { 'aria-label': 'Peranan untuk ' + u, style: 'min-height:36px;padding:4px 8px' }, [el('option', { value: 'editor', text: 'Boleh sunting' }), el('option', { value: 'viewer', text: 'Boleh lihat' })]);
       sel.value = TRIP.access[u];
       sel.addEventListener('change', function () { setAccess(u, sel.value); });
       tb.appendChild(el('tr', null, [
         el('td', null, [(TRIP.access_names || {})[u] || u, el('span', { class: 'sub', text: '@' + u })]),
         el('td', null, [sel]),
-        el('td', { class: 'act' }, [iconBtn('Remove ' + u, '<path d="M18 6 6 18M6 6l12 12"/>', function () { setAccess(u, ''); })])
+        el('td', { class: 'act' }, [iconBtn('Buang ' + u, '<path d="M18 6 6 18M6 6l12 12"/>', function () { setAccess(u, ''); })])
       ]));
     });
     box.appendChild(el('table', { style: 'margin-bottom:14px' }, [tb]));
-    var uIn = el('input', { type: 'text', placeholder: 'username', autocapitalize: 'none', spellcheck: 'false', 'aria-label': 'Username to add' });
-    var rIn = el('select', { 'aria-label': 'Role' }, [el('option', { value: 'editor', text: 'Can edit' }), el('option', { value: 'viewer', text: 'Can view' })]);
-    box.appendChild(el('div', { class: 'inline-form' }, [uIn, rIn, el('button', { type: 'button', class: 'btn', text: 'Add', onclick: function () { if (uIn.value.trim()) setAccess(uIn.value.trim(), rIn.value); } })]));
-    box.appendChild(el('p', { class: 'hint', style: 'margin-top:8px', text: 'They need an account first: send them to the sign-in page to create one, then add their username here.' }));
+    var uIn = el('input', { type: 'text', placeholder: 'nama pengguna', autocapitalize: 'none', spellcheck: 'false', 'aria-label': 'Nama pengguna untuk ditambah' });
+    var rIn = el('select', { 'aria-label': 'Peranan' }, [el('option', { value: 'editor', text: 'Boleh sunting' }), el('option', { value: 'viewer', text: 'Boleh lihat' })]);
+    box.appendChild(el('div', { class: 'inline-form' }, [uIn, rIn, el('button', { type: 'button', class: 'btn', text: 'Tambah', onclick: function () { if (uIn.value.trim()) setAccess(uIn.value.trim(), rIn.value); } })]));
+    box.appendChild(el('p', { class: 'hint', style: 'margin-top:8px', text: 'Mereka perlu akaun dahulu: minta mereka mendaftar di halaman log masuk, kemudian tambah nama pengguna mereka di sini.' }));
 
     // Danger zone
-    var conf = el('input', { type: 'text', placeholder: TRIP.title, 'aria-label': 'Type the trip name to delete' });
-    var delBtn = el('button', { type: 'button', class: 'btn danger', text: 'Delete trip' });
+    var conf = el('input', { type: 'text', placeholder: TRIP.title, 'aria-label': 'Taip nama trip untuk memadam' });
+    var delBtn = el('button', { type: 'button', class: 'btn danger', text: 'Padam trip' });
     delBtn.addEventListener('click', async function () {
       try {
         await Jom.api({ action: 'delete', t: SLUG, confirm: conf.value });
@@ -514,20 +514,20 @@
       } catch (e) { showErr(e.message); }
     });
     box.appendChild(el('details', { style: 'margin-top:22px;border-top:1px solid var(--line);padding-top:14px' }, [
-      el('summary', { style: 'cursor:pointer;color:var(--out);font-weight:700', text: 'Delete this trip' }),
-      el('p', { class: 'hint', style: 'margin:10px 0', text: 'This removes the trip for everyone. Type the trip name to confirm.' }),
+      el('summary', { style: 'cursor:pointer;color:var(--out);font-weight:700', text: 'Padam trip ini' }),
+      el('p', { class: 'hint', style: 'margin:10px 0', text: 'Trip ini akan dipadam untuk semua orang. Taip nama trip untuk mengesahkan.' }),
       el('div', { class: 'inline-form' }, [conf, delBtn])
     ]));
     var foot = clear($('dlgFoot'));
     foot.appendChild(el('span', { class: 'sp' }));
-    foot.appendChild(el('button', { type: 'button', class: 'btn', 'data-close': '1', text: 'Done' }));
+    foot.appendChild(el('button', { type: 'button', class: 'btn', 'data-close': '1', text: 'Selesai' }));
     if (!dlg.open) dlg.showModal();
   }
   async function setAccess(u, role) {
     try {
       apply(await Jom.api({ action: 'access', t: SLUG, username: u, role: role }));
       openAccess();
-      Jom.toast(role ? 'Saved.' : 'Removed.');
+      Jom.toast(role ? 'Disimpan.' : 'Dibuang.');
     } catch (e) { showErr(e.message); }
   }
 
@@ -549,10 +549,10 @@
   function headLines() {
     var t = TRIP, out = ['*' + t.title + '*'];
     if (t.tagline) out.push(t.tagline);
-    if (t.start) out.push('*Date:* ' + dateRange(t.start, t.end));
-    if (t.destination) out.push('*Destination:* ' + t.destination);
-    if (t.meet) out.push('*Meet:* ' + t.meet);
-    if (t.contact) out.push('*Contact:* ' + t.contact);
+    if (t.start) out.push('*Tarikh:* ' + dateRange(t.start, t.end));
+    if (t.destination) out.push('*Destinasi:* ' + t.destination);
+    if (t.meet) out.push('*Berkumpul:* ' + t.meet);
+    if (t.contact) out.push('*Hubungi:* ' + t.contact);
     return out;
   }
   var COPIERS = {
@@ -560,13 +560,13 @@
       var out = headLines();
       if (TRIP.summary) out.push('', TRIP.summary);
       var n = noteLines(TRIP.notes);
-      if (n.length) { out.push('', '*Notes*'); n.forEach(function (x) { out.push('• ' + x); }); }
+      if (n.length) { out.push('', '*Catatan*'); n.forEach(function (x) { out.push('• ' + x); }); }
       return out;
     },
     plan: function () {
-      var out = ['*' + TRIP.title + ' – Tentative*'];
+      var out = ['*' + TRIP.title + ' – Tentatif*'];
       document.querySelectorAll('#planBody .day').forEach(function (d) {
-        out.push('', '*' + d.querySelector('h3').textContent.replace(/^(Day \d+)/, '$1 · ') + '*');
+        out.push('', '*' + d.querySelector('h3').textContent.replace(/^(Hari \d+)/, '$1 · ') + '*');
         d.querySelectorAll('tr').forEach(function (tr) {
           var tds = tr.querySelectorAll('td');
           var what = tds[1].firstChild.textContent, sub = Array.from(tds[1].querySelectorAll('.sub')).map(function (s) { return s.textContent; });
@@ -577,21 +577,21 @@
     },
     members: function () {
       var g = byStatus('going'), m = byStatus('maybe');
-      var out = ['*' + TRIP.title + ' – Members*', '*Going (' + g.length + ')*'];
+      var out = ['*' + TRIP.title + ' – Ahli*', '*Pergi (' + g.length + ')*'];
       g.forEach(function (x, i) { out.push((i + 1) + '. ' + x.name + (x.role ? ' (' + x.role + ')' : '')); });
-      if (m.length) { out.push('', '*Maybe (' + m.length + ')*'); m.forEach(function (x, i) { out.push((i + 1) + '. ' + x.name); }); }
+      if (m.length) { out.push('', '*Mungkin (' + m.length + ')*'); m.forEach(function (x, i) { out.push((i + 1) + '. ' + x.name); }); }
       return out;
     },
     gear: function () {
       var g = TRIP.gear.filter(function (x) { return x.kind !== 'personal'; }), p = TRIP.gear.filter(function (x) { return x.kind === 'personal'; });
-      var out = ['*' + TRIP.title + ' – What to bring*'];
-      if (p.length) { out.push('', '*Everyone brings*'); p.forEach(function (x) { out.push('• ' + x.item + (x.qty ? ' × ' + x.qty : '')); }); }
-      if (g.length) { out.push('', '*Shared gear*'); g.forEach(function (x) { out.push('• ' + x.item + (x.qty ? ' × ' + x.qty : '') + ' – ' + (x.who || 'not assigned')); }); }
+      var out = ['*' + TRIP.title + ' – Barang dibawa*'];
+      if (p.length) { out.push('', '*Bawa sendiri*'); p.forEach(function (x) { out.push('• ' + x.item + (x.qty ? ' × ' + x.qty : '')); }); }
+      if (g.length) { out.push('', '*Peralatan bersama*'); g.forEach(function (x) { out.push('• ' + x.item + (x.qty ? ' × ' + x.qty : '') + ' – ' + (x.who || 'belum ditetapkan')); }); }
       return out;
     },
     budget: function () {
-      var out = ['*' + TRIP.title + ' – Budget*', ''];
-      TRIP.budget.forEach(function (c) { out.push('• ' + c.item + ': ' + money(c.amount) + (c.per === 'person' ? ' per person' : '')); });
+      var out = ['*' + TRIP.title + ' – Bajet*', ''];
+      TRIP.budget.forEach(function (c) { out.push('• ' + c.item + ': ' + money(c.amount) + (c.per === 'person' ? ' seorang' : '')); });
       out.push('');
       Array.from(document.querySelectorAll('#budStats .stat')).forEach(function (s) { out.push('*' + s.querySelector('small').textContent + ':* ' + s.querySelector('b').textContent); });
       return out;
@@ -602,7 +602,7 @@
     var ok = await Jom.copyText(lines.join('\n'));
     btn.innerHTML = ok ? CHECK_ICON : COPY_ICON;
     btn.classList.toggle('ok', ok);
-    Jom.toast(ok ? 'Copied. Paste it in WhatsApp.' : 'Could not copy.', !ok);
+    Jom.toast(ok ? 'Disalin. Tampal di WhatsApp.' : 'Gagal menyalin.', !ok);
     setTimeout(function () { btn.innerHTML = COPY_ICON; btn.classList.remove('ok'); }, 2000);
   }
 
@@ -617,7 +617,7 @@
   }
   document.querySelectorAll('main section[id]').forEach(function (sec) {
     var h2 = sec.querySelector('.head h2');
-    var b = el('button', { type: 'button', class: 'tog', title: 'Show / hide' });
+    var b = el('button', { type: 'button', class: 'tog', title: 'Tunjuk / sembunyi' });
     while (h2.firstChild) b.appendChild(h2.firstChild);
     h2.appendChild(b);
     b.addEventListener('click', function () { setCollapsed(sec, !sec.classList.contains('collapsed')); });

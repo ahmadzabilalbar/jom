@@ -18,7 +18,7 @@ function page_start(string $title, string $bodyClass = '', array $nav = []): voi
     $user = auth_user();
     $site = app_config()['site_name'];
     ?><!doctype html>
-<html lang="en">
+<html lang="ms">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -32,7 +32,7 @@ function page_start(string $title, string $bodyClass = '', array $nav = []): voi
 <link rel="stylesheet" href="<?= e(asset('assets/jom.css')) ?>">
 </head>
 <body class="<?= e($bodyClass) ?>">
-<nav class="topnav" aria-label="Main">
+<nav class="topnav" aria-label="Menu utama">
 <div class="in">
 <a class="brand" href="./"><?= e($site) ?></a>
 <?php foreach ($nav as [$label, $href]): ?>
@@ -40,10 +40,10 @@ function page_start(string $title, string $bodyClass = '', array $nav = []): voi
 <?php endforeach; ?>
 <span class="sp"></span>
 <?php if ($user): ?>
-<a class="who" href="login.php" title="Account"><?= e($user['name']) ?></a>
-<button type="button" class="lnk" id="logoutBtn">Sign out</button>
+<a class="who" href="login.php" title="Akaun"><?= e($user['name']) ?></a>
+<button type="button" class="lnk" id="logoutBtn">Log keluar</button>
 <?php else: ?>
-<a href="login.php?next=<?= e(rawurlencode($_SERVER['REQUEST_URI'] ?? '')) ?>">Sign in</a>
+<a href="login.php?next=<?= e(rawurlencode($_SERVER['REQUEST_URI'] ?? '')) ?>">Log masuk</a>
 <?php endif; ?>
 </div>
 </nav>

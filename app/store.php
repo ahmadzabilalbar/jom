@@ -81,7 +81,7 @@ function raw_set(string $key, string $value, int $ttl = 0): void
     $tmp = $f . '.tmp' . getmypid();
     if (file_put_contents($tmp, $value) === false || !rename($tmp, $f)) {
         @unlink($tmp);
-        throw new RuntimeException('Could not save data.');
+        throw new RuntimeException('Gagal menyimpan data.');
     }
 }
 

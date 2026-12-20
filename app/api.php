@@ -22,21 +22,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     $trip = trip_get((string)($_GET['t'] ?? ''));
     $role = $trip ? trip_role($trip, $user) : null;
     if (!$trip || !can_view($trip, $role)) {
-        fail(404, 'Trip not found.');
+        fail(404, 'Trip tidak dijumpai.');
     }
     reply(200, ['ok' => true, 'role' => $role, 'trip' => trip_view($trip, $role)]);
 }
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    fail(405, 'Method not allowed.');
+    fail(405, 'Kaedah tidak dibenarkan.');
 }
 
 // Only JSON from this site's own pages (blocks forms posted from other sites).
 if (stripos((string)($_SERVER['CONTENT_TYPE'] ?? ''), 'application/json') !== 0) {
-    fail(415, 'Invalid request type.');
+    fail(415, 'Jenis permintaan tidak sah.');
 }
 $origin = (string)($_SERVER['HTTP_ORIGIN'] ?? '');
 if ($origin !== '' && parse_url($origin, PHP_URL_HOST) !== parse_url('//' . ($_SERVER['HTTP_HOST'] ?? ''), PHP_URL_HOST)) {
-    fail(403, 'Invalid request origin.');
+    fail(403, 'Asal permintaan tidak sah.');
 }
 $in = json_decode(file_get_contents('php://input'), true);
 if (!is_array($in)) {
@@ -48,7 +48,7 @@ try {
     // ---- Accounts -------------------------------------------------------
     if ($action === 'login' || $action === 'register') {
         if (($wait = rate_blocked()) > 0) {
-            fail(429, 'Too many attempts. Try again in ' . ceil($wait / 60) . ' min.');
+            fail(429, 'Terlalu banyak cubaan. Cuba lagi dalam ' . ceil($wait / 60) . ' minit.');
         }
         $username = strtolower(trim((string)($in['username'] ?? '')));
         $password = (string)($in['password'] ?? '');
@@ -56,7 +56,7 @@ try {
             $code = app_config()['signup_code'];
             if ($code !== '' && !hash_equals(mb_strtolower($code), mb_strtolower(trim((string)($in['code'] ?? ''))))) {
                 rate_fail();
-                fail(403, 'Wrong sign-up code.');
+                fail(403, 'Kod pendaftaran salah.');
             }
             if ($err = auth_register($username, (string)($in['name'] ?? ''), $password)) {
                 fail(400, $err);
@@ -65,7 +65,7 @@ try {
         } elseif (!auth_check($username, $password)) {
             rate_fail();
             audit_log('login_fail', ['username' => $username]);
-            fail(403, 'Wrong username or password.');
+            fail(403, 'Nama pengguna atau kata laluan salah.');
         }
         rate_reset();
         auth_login($username);
@@ -77,17 +77,17 @@ try {
     }
 
     if (!$user && $action !== 'join') {
-        fail(401, 'Please sign in.');
+        fail(401, 'Sila log masuk.');
     }
 
     if ($action === 'password') {
         if (!auth_check($user['username'], (string)($in['current'] ?? ''))) {
             rate_fail();
-            fail(403, 'Current password is wrong.');
+            fail(403, 'Kata laluan semasa salah.');
         }
         $new = (string)($in['password'] ?? '');
         if (strlen($new) < 8) {
-            fail(400, 'Password must be at least 8 characters.');
+            fail(400, 'Kata laluan mestilah sekurang-kurangnya 8 aksara.');
         }
         auth_change_password($user['username'], $new);
         auth_login($user['username']);
@@ -110,13 +110,13 @@ try {
     $trip = trip_get($slug);
     $role = $trip ? trip_role($trip, $user) : null;
     if (!$trip || !can_view($trip, $role)) {
-        fail(404, 'Trip not found.');
+        fail(404, 'Trip tidak dijumpai.');
     }
 
     // Visitors add themselves to a trip whose owner allowed it.
     if ($action === 'join') {
         if (empty($trip['joinable'])) {
-            fail(403, 'This trip is not taking sign-ups.');
+            fail(403, 'Trip ini tidak menerima pendaftaran.');
         }
         $status = (string)($in['status'] ?? 'going');
         [$m, $err] = clean_record(COLLS['members'], ['status' => 'going'], [
@@ -142,7 +142,7 @@ try {
             return $t;
         });
         if ($dupe) {
-            fail(400, $m['name'] . ' is already on the list.');
+            fail(400, $m['name'] . ' sudah ada dalam senarai.');
         }
         index_put($trip);
         audit_log('join', ['trip' => $slug, 'name' => $m['name']]);
@@ -150,7 +150,7 @@ try {
     }
 
     if (!can_edit($role)) {
-        fail(403, 'You can view this trip but not change it.');
+        fail(403, 'Anda boleh melihat trip ini tetapi tidak boleh mengubahnya.');
     }
 
     if ($action === 'update') {
@@ -165,7 +165,7 @@ try {
                 return $t;
             }
             if ($new['end'] !== '' && $new['start'] !== '' && $new['end'] < $new['start']) {
-                $err = 'The end date is before the start date.';
+                $err = 'Tarikh tamat lebih awal daripada tarikh mula.';
                 return $t;
             }
             $new['updated'] = date('c');
@@ -179,7 +179,7 @@ try {
     } elseif ($action === 'save' || $action === 'remove') {
         $coll = (string)($in['coll'] ?? '');
         if (!isset(COLLS[$coll])) {
-            fail(400, 'Unknown list.');
+            fail(400, 'Senarai tidak dikenali.');
         }
         $id = (string)($in['id'] ?? '');
         $data = is_array($in['data'] ?? null) ? $in['data'] : [];
@@ -194,17 +194,17 @@ try {
             }
             if ($action === 'remove') {
                 if ($pos === null) {
-                    $err = 'Already removed.';
+                    $err = 'Sudah dipadam.';
                     return $t;
                 }
                 array_splice($list, $pos, 1);
             } else {
                 if ($id !== '' && $pos === null) {
-                    $err = 'This item was removed by someone else.';
+                    $err = 'Item ini telah dipadam oleh orang lain.';
                     return $t;
                 }
                 if ($pos === null && count($list) >= MAX_ITEMS) {
-                    $err = 'This list is full.';
+                    $err = 'Senarai ini sudah penuh.';
                     return $t;
                 }
                 [$row, $err] = clean_record(COLLS[$coll], $pos === null ? [] : $list[$pos], $data);
@@ -230,11 +230,11 @@ try {
         audit_log($action, ['trip' => $slug, 'coll' => $coll, 'id' => $id]);
     } elseif ($action === 'access' || $action === 'delete') {
         if ($role !== 'owner') {
-            fail(403, 'Only the trip owner can do this.');
+            fail(403, 'Hanya pemilik trip boleh berbuat demikian.');
         }
         if ($action === 'delete') {
             if (trim((string)($in['confirm'] ?? '')) !== $trip['title']) {
-                fail(400, 'Type the trip name exactly to delete it.');
+                fail(400, 'Taip nama trip dengan tepat untuk memadamnya.');
             }
             with_lock(trip_key($slug), fn() => raw_del(trip_key($slug)));
             index_remove($slug);
@@ -244,13 +244,13 @@ try {
         $who = strtolower(trim((string)($in['username'] ?? '')));
         $newRole = (string)($in['role'] ?? '');
         if (!user_get($who)) {
-            fail(400, 'No account with username "' . $who . '". Ask them to sign up first.');
+            fail(400, 'Tiada akaun dengan nama pengguna "' . $who . '". Minta mereka mendaftar dahulu.');
         }
         if ($who === $trip['owner']) {
-            fail(400, 'That is the owner.');
+            fail(400, 'Itu pemilik trip.');
         }
         if (!in_array($newRole, ['', 'editor', 'viewer'], true)) {
-            fail(400, 'Invalid role.');
+            fail(400, 'Peranan tidak sah.');
         }
         $trip = store_update(trip_key($slug), function ($t) use ($who, $newRole) {
             if ($newRole === '') {
@@ -263,10 +263,10 @@ try {
         index_put($trip);
         audit_log('access', ['trip' => $slug, 'username' => $who, 'role' => $newRole]);
     } else {
-        fail(400, 'Unknown action.');
+        fail(400, 'Tindakan tidak dikenali.');
     }
     reply(200, ['ok' => true, 'role' => $role, 'trip' => trip_view($trip, $role)]);
 } catch (Throwable $e) {
     error_log('jom: ' . $e->getMessage());
-    fail(500, 'Could not save. Try again.');
+    fail(500, 'Gagal menyimpan. Cuba lagi.');
 }

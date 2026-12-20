@@ -17,7 +17,7 @@
       if (form.elements.code) form.elements.code.required = m === 'register';
       form.elements.password.autocomplete = m === 'register' ? 'new-password' : 'current-password';
       form.elements.password.minLength = m === 'register' ? 8 : 0;
-      form.querySelector('button[type=submit]').textContent = m === 'register' ? 'Create account' : 'Sign in';
+      form.querySelector('button[type=submit]').textContent = m === 'register' ? 'Daftar akaun' : 'Log masuk';
       showErr(form, '');
     }
     tabs.forEach(function (b) { b.addEventListener('click', function () { setMode(b.dataset.mode); }); });
@@ -51,7 +51,7 @@
     try {
       await Jom.api({ action: 'password', current: pw.elements.current.value, password: pw.elements.password.value });
       pw.reset();
-      Jom.toast('Password changed.');
+      Jom.toast('Kata laluan ditukar.');
     } catch (e) {
       showErr(pw, e.message);
     }

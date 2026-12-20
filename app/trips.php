@@ -34,10 +34,13 @@ const COLLS = [
     'budget' => ['item' => 's80*', 'amount' => 'num', 'per' => 'enum:total,person', 'paid_by' => 's80', 'note' => 's200'],
 ];
 const FIELD_LABELS = [
-    'what' => 'activity', 'day' => 'day', 'time' => 'time', 'where' => 'place', 'name' => 'name', 'phone' => 'phone',
-    'item' => 'item', 'amount' => 'amount', 'qty' => 'quantity', 'title' => 'trip name', 'cover' => 'cover photo link',
-    'start' => 'start date', 'end' => 'end date', 'paid_by' => 'paid by', 'who' => 'brought by',
+    'what' => 'aktiviti', 'day' => 'hari', 'time' => 'masa', 'where' => 'tempat', 'name' => 'nama', 'phone' => 'telefon',
+    'item' => 'barang', 'amount' => 'jumlah', 'qty' => 'kuantiti', 'title' => 'nama trip', 'cover' => 'pautan gambar muka depan',
+    'start' => 'tarikh mula', 'end' => 'tarikh tamat', 'paid_by' => 'dibayar oleh', 'who' => 'dibawa oleh',
+    'destination' => 'destinasi', 'meet' => 'tempat berkumpul', 'contact' => 'hubungi', 'role' => 'peranan',
+    'ride' => 'kenderaan', 'note' => 'catatan', 'notes' => 'catatan', 'summary' => 'tentang trip', 'tagline' => 'penerangan ringkas',
 ];
+const VISIBILITY_LABEL = ['public' => 'Awam', 'unlisted' => 'Sesiapa dengan pautan', 'private' => 'Peribadi'];
 const OWNER_ONLY_FIELDS = ['visibility'];
 const PRIVATE_MEMBER_FIELDS = ['phone', 'paid', 'note'];
 
@@ -149,12 +152,12 @@ function clean_record(array $rules, array $base, array $input, array $labels = F
         if (array_key_exists($f, $input)) {
             [$ok, $v] = clean_value($rule, $input[$f]);
             if (!$ok) {
-                return [null, 'Invalid value for ' . ($labels[$f] ?? $f) . '.'];
+                return [null, 'Nilai tidak sah untuk ' . ($labels[$f] ?? $f) . '.'];
             }
             $base[$f] = $v;
         }
         if ($required && trim((string)($base[$f] ?? '')) === '') {
-            return [null, ucfirst($labels[$f] ?? $f) . ' is required.'];
+            return [null, 'Sila isi ' . ($labels[$f] ?? $f) . '.'];
         }
     }
     return [$base, null];
@@ -205,7 +208,7 @@ function trip_create(string $title, array $user): array
 {
     $title = preg_replace('/\s+/u', ' ', trim($title));
     if ($title === '' || mb_strlen($title) > 100) {
-        throw new InvalidArgumentException('Give the trip a name (up to 100 characters).');
+        throw new InvalidArgumentException('Beri nama trip (sehingga 100 aksara).');
     }
     $base = slugify($title);
     do {
@@ -268,6 +271,21 @@ function trip_sort_key(array $t, string $today): array
     return [1, strtr($end, '0123456789', '9876543210')];   // past: newest first
 }
 
+/** Date in Malay, e.g. "Sab, 6 Mac 2027". Parts: d = weekday, m = month, y = year. */
+function ms_date(int $ts, string $parts = 'my'): string
+{
+    $bulan = ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogo', 'Sep', 'Okt', 'Nov', 'Dis'];
+    $hari = ['Ahd', 'Isn', 'Sel', 'Rab', 'Kha', 'Jum', 'Sab'];
+    $out = date('j', $ts);
+    if (str_contains($parts, 'm')) {
+        $out .= ' ' . $bulan[(int)date('n', $ts) - 1];
+    }
+    if (str_contains($parts, 'y')) {
+        $out .= ' ' . date('Y', $ts);
+    }
+    return (str_contains($parts, 'd') ? $hari[(int)date('w', $ts)] . ', ' : '') . $out;
+}
+
 function date_range_label(string $start, string $end): string
 {
     if ($start === '') {
@@ -275,14 +293,14 @@ function date_range_label(string $start, string $end): string
     }
     $s = strtotime($start);
     if ($end === '' || $end === $start) {
-        return date('D, j M Y', $s);
+        return ms_date($s, 'dmy');
     }
     $e = strtotime($end);
     if (date('Y-m', $s) === date('Y-m', $e)) {
-        return date('j', $s) . '–' . date('j M Y', $e);
+        return date('j', $s) . '–' . ms_date($e, 'my');
     }
     if (date('Y', $s) === date('Y', $e)) {
-        return date('j M', $s) . ' – ' . date('j M Y', $e);
+        return ms_date($s, 'm') . ' – ' . ms_date($e, 'my');
     }
-    return date('j M Y', $s) . ' – ' . date('j M Y', $e);
+    return ms_date($s, 'my') . ' – ' . ms_date($e, 'my');
 }

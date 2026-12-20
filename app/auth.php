@@ -113,18 +113,18 @@ function auth_register(string $username, string $name, string $password): ?strin
     $username = strtolower(trim($username));
     $name = preg_replace('/\s+/u', ' ', trim($name));
     if (!preg_match(USERNAME_RE, $username)) {
-        return 'Username: 3–32 characters, lowercase letters, numbers, dot, dash or underscore.';
+        return 'Nama pengguna: 3–32 aksara, huruf kecil, nombor, titik, sengkang atau garis bawah.';
     }
     if ($name === '' || mb_strlen($name) > 60) {
-        return 'Enter your name (up to 60 characters).';
+        return 'Masukkan nama anda (sehingga 60 aksara).';
     }
     if (strlen($password) < 8) {
-        return 'Password must be at least 8 characters.';
+        return 'Kata laluan mestilah sekurang-kurangnya 8 aksara.';
     }
     $err = null;
     store_update('users', function ($users) use ($username, $name, $password, &$err) {
         if (isset($users[$username])) {
-            $err = 'That username is taken.';
+            $err = 'Nama pengguna itu sudah digunakan.';
             return $users;
         }
         $users[$username] = [
