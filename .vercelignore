@@ -1,0 +1,3 @@
+# Local data (on Vercel, data lives in Upstash Redis)
+/data/
+.env*
