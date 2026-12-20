@@ -28,6 +28,8 @@ const TRIP_FIELDS = [
     'summary' => 's1500', 'notes' => 's3000', 'cover' => 'url', 'currency' => 's6',
     'visibility' => 'enum:public,unlisted,private', 'joinable' => 'bool',
     'type' => 'enum:camping,travel,explore,beach,family',
+    // Sections the trip does not need, hidden for everyone.
+    'hide_docs' => 'bool', 'hide_plan' => 'bool', 'hide_members' => 'bool', 'hide_gear' => 'bool', 'hide_budget' => 'bool',
 ];
 const COLLS = [
     // Tentative (itinerary)

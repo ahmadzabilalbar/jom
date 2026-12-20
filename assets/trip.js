@@ -119,10 +119,6 @@
   function fileSize(n) { return n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; }
   function renderDocs() {
     var docs = TRIP.docs || [];
-    var show = docs.length > 0 || CAN_EDIT;
-    $('docs').hidden = !show;
-    var nav = document.querySelector('.topnav a[href="#docs"]');
-    if (nav) nav.hidden = !show;
     $('docCount').textContent = docs.length ? '(' + docs.length + ')' : '';
     var b = clear($('docBody'));
     if (!docs.length) {
@@ -410,8 +406,19 @@
     b.appendChild(el('table', null, [el('thead', null, [el('tr', null, [el('th', { text: 'Perkara' }), el('th', { class: 'hide-sm', text: 'Pembahagian' }), el('th', { class: 'num', text: 'Jumlah' }), el('th', { class: 'act' })])]), tb]));
   }
 
+  // Sections a trip can hide (hide_<id>), in page order.
+  var SECTIONS = [['docs', 'Dokumen'], ['plan', 'Tentatif'], ['members', 'Ahli'], ['gear', 'Barang'], ['budget', 'Bajet']];
+  function applyHidden() {
+    SECTIONS.forEach(function (s) {
+      var off = !!TRIP['hide_' + s[0]];
+      if (s[0] === 'docs') off = off || (!(TRIP.docs || []).length && !CAN_EDIT);   // no documents: visitors see nothing
+      $(s[0]).hidden = off;
+      var a = document.querySelector('.topnav a[href="#' + s[0] + '"]');
+      if (a) a.hidden = off;
+    });
+  }
   function render() {
-    renderHero(); renderOverview(); renderDocs(); renderPlan(); renderMembers(); renderGear(); renderBudget();
+    renderHero(); renderOverview(); renderDocs(); renderPlan(); renderMembers(); renderGear(); renderBudget(); applyHidden();
     document.querySelectorAll('.owner-only').forEach(function (x) { x.hidden = !IS_OWNER; });
   }
   function apply(r) {
@@ -448,6 +455,7 @@
       if (IS_OWNER) {
         f.push(['visibility', 'Siapa boleh melihat trip ini', 'select', { opts: [['private', 'Peribadi: perlu kunci untuk melihat'], ['unlisted', 'Sesiapa dengan pautan (tidak disenaraikan)'], ['public', 'Awam: disenaraikan di halaman utama']] }]);
         f.push(['joinable', 'Benarkan pelawat menambah diri ke senarai ahli', 'check', { help: 'Memaparkan borang “Sertai trip” kepada sesiapa yang boleh melihat trip ini.' }]);
+        f.push(['', 'Sembunyikan bahagian yang tidak berkaitan', 'group', { items: SECTIONS.map(function (s) { return ['hide_' + s[0], s[1], 'check']; }) }]);
       }
       return f;
     } },
@@ -488,6 +496,9 @@
   var dlg = $('dlg'), dlgForm = dlg.querySelector('form'), current = null;
   function field(def, item) {
     var k = def[0], label = def[1], type = def[2], o = def[3] || {}, v = item[k];
+    if (type === 'group') {
+      return el('div', { class: 'f' }, [el('span', { text: label }), el('div', { class: 'chkrow' }, o.items.map(function (d) { return field(d, item); }))]);
+    }
     if (type === 'check') {
       var c = el('input', { type: 'checkbox', name: k });
       c.checked = !!v;
