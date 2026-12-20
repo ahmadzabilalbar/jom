@@ -29,7 +29,7 @@ if (!$trip) {
 }
 if (!can_view($trip, $role)) {
     // Private trip: one box for the key.
-    page_start('Trip peribadi');
+    page_start('Trip peribadi', '', [], ['title' => 'Trip peribadi · ' . brand_text(), 'description' => 'Perlukan kunci untuk melihat trip ini.']);
     ?>
 <header class="hero"><div class="hero-in"><h1>Trip peribadi</h1>
 <p class="lede">Masukkan kunci untuk melihat trip ini.</p></div></header>
@@ -50,7 +50,24 @@ $view = trip_view($trip, $role);
 $nav = [['Maklumat', '#overview'], ['Dokumen', '#docs'], ['Tentatif', '#plan'], ['Ahli', '#members'], ['Kenderaan', '#cars'], ['Barang', '#gear'], ['Bajet', '#budget']];
 // ?zabil (superadmin) or ?<trip admin> shows the edit buttons; the first save asks for the key (like uumit-csr).
 $classes = ($owner ? 'can-edit is-owner ' : ($as !== '' ? 'can-edit ' : '')) . 'theme-' . trip_type($trip);
-page_start($trip['title'] . ' · ' . brand_text(), $classes, $nav);
+// Link preview (WhatsApp): tagline, dates, place, meeting point and how many are going.
+$going = count(array_filter($trip['members'] ?? [], fn($m) => ($m['status'] ?? 'going') === 'going'));
+$desc = implode(' · ', array_filter([
+    $trip['tagline'] ?? '',
+    date_range_label($trip['start'] ?? '', $trip['end'] ?? ''),
+    $trip['destination'] ?? '',
+    ($trip['meet'] ?? '') !== '' ? 'Berkumpul: ' . $trip['meet'] : '',
+    $going && empty($trip['hide_members']) ? $going . ' orang pergi' : '',
+]));
+if ($desc === '') {
+    $desc = mb_substr((string)($trip['summary'] ?? ''), 0, 200) ?: TRIP_TYPES[trip_type($trip)];
+}
+page_start($trip['title'] . ' · ' . brand_text(), $classes, $nav, [
+    'title' => $trip['title'],
+    'description' => mb_strimwidth($desc, 0, 300, '…'),
+    'image' => preg_match('#^https://#', (string)($trip['cover'] ?? '')) ? $trip['cover'] : 'assets/og/' . trip_type($trip) . '.png',
+    'url' => site_origin() . trip_url($trip['slug']),
+]);
 ?>
 <header class="hero" id="hero">
 <div class="hero-in">

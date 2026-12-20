@@ -25,7 +25,43 @@ function brand_text(): string
     return app_config()['site_name'] . '³';
 }
 
-function page_start(string $title, string $bodyClass = '', array $nav = []): void
+/** https://host of this request, for links in previews (WhatsApp needs full URLs). */
+function site_origin(): string
+{
+    $https = (($_SERVER['HTTPS'] ?? '') !== '' && $_SERVER['HTTPS'] !== 'off') || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
+    return ($https ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost');
+}
+
+/**
+ * Link preview (WhatsApp, Telegram, Facebook): $meta = [title, description, image (full URL or path from the
+ * site root), url]. Missing parts fall back to the site's own.
+ */
+function preview_tags(string $title, array $meta): string
+{
+    $img = $meta['image'] ?? 'assets/og/camping.png';
+    if (!preg_match('#^https?://#', $img)) {
+        $img = site_origin() . base_url() . $img;
+    }
+    $tags = [
+        'og:type' => 'website',
+        'og:site_name' => brand_text(),
+        'og:title' => $meta['title'] ?? $title,
+        'og:description' => $meta['description'] ?? (string)app_config()['site_tagline'],
+        'og:image' => $img,
+        'og:url' => $meta['url'] ?? site_origin() . strtok((string)($_SERVER['REQUEST_URI'] ?? '/'), '?'),
+        'og:locale' => 'ms_MY',
+    ];
+    $out = '<meta name="description" content="' . e($tags['og:description']) . '">' . "\n";
+    foreach ($tags as $k => $v) {
+        $out .= '<meta property="' . $k . '" content="' . e($v) . '">' . "\n";
+    }
+    if (!isset($meta['image']) || !preg_match('#^https?://#', (string)$meta['image'])) {
+        $out .= '<meta property="og:image:width" content="1200">' . "\n" . '<meta property="og:image:height" content="630">' . "\n";
+    }
+    return $out . '<meta name="twitter:card" content="summary_large_image">' . "\n";
+}
+
+function page_start(string $title, string $bodyClass = '', array $nav = [], array $meta = []): void
 {
     $themeColor = preg_match('/\btheme-(\w+)/', $bodyClass, $m) ? (THEME_COLOR[$m[1]] ?? '#173a31') : '#173a31';
     if (extension_loaded('zlib') && !ini_get('zlib.output_compression')) {
@@ -42,7 +78,7 @@ function page_start(string $title, string $bodyClass = '', array $nav = []): voi
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="<?= e($themeColor) ?>">
 <title><?= e($title) ?></title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23173a31'/%3E%3Cpath d='M4 25l9-14 5 7 3-4 7 11z' fill='%23b9d8c2'/%3E%3Ccircle cx='23' cy='9' r='3' fill='%23c9541f'/%3E%3C/svg%3E">
+<?= preview_tags($title, $meta) ?><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23173a31'/%3E%3Cpath d='M4 25l9-14 5 7 3-4 7 11z' fill='%23b9d8c2'/%3E%3Ccircle cx='23' cy='9' r='3' fill='%23c9541f'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap">
