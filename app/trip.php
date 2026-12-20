@@ -35,7 +35,7 @@ if (!can_view($trip, $role)) {
 }
 
 $view = trip_view($trip, $role);
-$nav = [['Maklumat', '#overview'], ['Tentatif', '#plan'], ['Ahli', '#members'], ['Barang', '#gear'], ['Bajet', '#budget']];
+$nav = [['Maklumat', '#overview'], ['Dokumen', '#docs'], ['Tentatif', '#plan'], ['Ahli', '#members'], ['Barang', '#gear'], ['Bajet', '#budget']];
 // ?admin shows the edit buttons; the first save asks for the key (like uumit-csr).
 $classes = (($user || isset($_GET['admin'])) ? 'can-edit is-owner ' : '') . 'theme-' . trip_type($trip);
 page_start($trip['title'] . ' · ' . app_config()['site_name'], $classes, $nav);
@@ -60,6 +60,14 @@ page_start($trip['title'] . ' · ' . app_config()['site_name'], $classes, $nav);
 <button type="button" class="btn copy" data-copy="overview" title="Salin ringkasan trip untuk WhatsApp" aria-label="Salin ringkasan trip untuk WhatsApp"></button>
 </span></div>
 <div id="ovBody"></div>
+</section>
+
+<section id="docs">
+<div class="head"><h2>Dokumen <span class="count" id="docCount"></span></h2>
+<span class="tools">
+<button type="button" class="btn ed" data-do="upload">+ Dokumen</button>
+</span></div>
+<div id="docBody"></div>
 </section>
 
 <section id="plan">

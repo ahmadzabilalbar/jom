@@ -9,6 +9,7 @@
 // Visitors never see phone numbers, payment status or member notes.
 
 require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/files.php';
 
 // New trips: <year>/<name>, e.g. 2026/jalan-jalan-putrajaya. Older trips (name-8aab) are moved by migrate_slugs().
 const SLUG_RE = '/^(?:\d{4}\/)?[a-z0-9][a-z0-9-]{0,79}$/';
@@ -36,6 +37,8 @@ const COLLS = [
     // What to bring: 'group' gear is assigned to someone, 'personal' is everyone's checklist
     'gear' => ['item' => 's80*', 'qty' => 's20', 'kind' => 'enum:group,personal', 'who' => 's80',
         'packed' => 'bool', 'note' => 's200'],
+    // Documents: the file itself is added by the upload action (api.php); this is what can be edited after.
+    'docs' => ['title' => 's120*', 'note' => 's300', 'private' => 'bool'],
     'budget' => ['item' => 's80*', 'amount' => 'num', 'per' => 'enum:total,person', 'paid_by' => 's80', 'note' => 's200'],
 ];
 const FIELD_LABELS = [
@@ -93,6 +96,16 @@ function trip_view(array $trip, ?string $role): array
             }
         }
     }
+    // Documents marked private are for the admin only; nobody needs the storage reference.
+    $docs = [];
+    foreach ($trip['docs'] ?? [] as $d) {
+        if ($role === null && !empty($d['private'])) {
+            continue;
+        }
+        unset($d['ref']);
+        $docs[] = $d;
+    }
+    $trip['docs'] = $docs;
     unset($trip['access'], $trip['owner']);
     return $trip;
 }
@@ -269,7 +282,7 @@ function trip_create(string $title, array $user): array
         'currency' => app_config()['currency'],
         'visibility' => 'private',
         'joinable' => false,
-        'plan' => [], 'members' => [], 'gear' => [], 'budget' => [],
+        'plan' => [], 'members' => [], 'gear' => [], 'budget' => [], 'docs' => [],
         'created' => date('c'),
         'updated' => date('c'),
     ];

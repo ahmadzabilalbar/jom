@@ -109,6 +109,103 @@
     }
   }
 
+  // ---------- documents ----------
+  var IMG_EXT = ['jpg', 'jpeg', 'png', 'webp', 'gif'];
+  var DOC_ACCEPT = '.pdf,.jpg,.jpeg,.png,.webp,.gif,.txt,.csv,.doc,.docx,.xls,.xlsx,.ppt,.pptx';
+  var DOC_MAX = 4 * 1024 * 1024;
+  function docUrl(d, download) {
+    return BASE + 'data.php?t=' + encodeURIComponent(SLUG) + '&doc=' + encodeURIComponent(d.id) + (download ? '&dl=1' : '');
+  }
+  function fileSize(n) { return n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; }
+  function renderDocs() {
+    var docs = TRIP.docs || [];
+    var show = docs.length > 0 || CAN_EDIT;
+    $('docs').hidden = !show;
+    var nav = document.querySelector('.topnav a[href="#docs"]');
+    if (nav) nav.hidden = !show;
+    $('docCount').textContent = docs.length ? '(' + docs.length + ')' : '';
+    var b = clear($('docBody'));
+    if (!docs.length) {
+      b.appendChild(el('p', { class: 'empty', text: 'Belum ada dokumen. Muat naik tentatif PDF, tiket, permit atau peta untuk rujukan semua ahli.' }));
+      return;
+    }
+    b.appendChild(el('ul', { class: 'docs' }, docs.map(function (d) {
+      var isImg = IMG_EXT.indexOf(d.ext) >= 0;
+      var thumb = isImg ? el('img', { src: docUrl(d), alt: '', loading: 'lazy' }) : el('span', { text: (d.ext || '?').toUpperCase() });
+      var sub = [d.name, d.size ? fileSize(d.size) : ''].filter(Boolean).join(' · ');
+      var dl = el('a', { class: 'ico', href: docUrl(d, true), title: 'Muat turun ' + d.title, 'aria-label': 'Muat turun ' + d.title });
+      dl.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>';
+      return el('li', null, [
+        el('a', { class: 'thumb' + (isImg ? ' img' : ''), href: docUrl(d), target: '_blank', rel: 'noopener', tabindex: '-1', 'aria-hidden': 'true' }, [thumb]),
+        el('div', { class: 'txt' }, [
+          el('a', { class: 'item', href: docUrl(d), target: '_blank', rel: 'noopener', text: d.title }),
+          d.private ? el('span', { class: 'tag', text: 'Admin sahaja' }) : null,
+          el('span', { class: 'sub', text: sub }),
+          d.note ? el('span', { class: 'sub', text: d.note }) : null
+        ]),
+        el('span', { class: 'act' }, [dl, editBtn('docs', d, d.title)])
+      ]);
+    })));
+  }
+
+  function openUpload() {
+    current = { kind: 'upload', id: '' };
+    $('dlgTitle').textContent = 'Muat naik dokumen';
+    showErr('');
+    var box = clear($('dlgFields'));
+    var file = el('input', { type: 'file', name: 'file', accept: DOC_ACCEPT, required: true });
+    var title = el('input', { type: 'text', name: 'title', maxlength: 120, placeholder: 'cth. Tiket feri, Permit masuk hutan' });
+    file.addEventListener('change', function () {
+      var f = file.files[0];
+      if (f && !title.value) title.value = f.name.replace(/\.[^.]+$/, '');
+    });
+    box.appendChild(el('label', { class: 'f' }, [el('span', { text: 'Fail' }), file, el('small', { text: 'PDF, gambar, Word, Excel, PowerPoint atau teks. Had 4 MB.' })]));
+    box.appendChild(el('label', { class: 'f' }, [el('span', { text: 'Tajuk' }), title]));
+    box.appendChild(fieldWithValue(['note', 'Catatan', 'text', { max: 300 }], {}));
+    box.appendChild(fieldWithValue(['private', 'Admin sahaja', 'check', { help: 'Pelawat tidak nampak dokumen ini (cth. salinan IC, resit bayaran).' }], {}));
+    var foot = clear($('dlgFoot'));
+    foot.appendChild(el('span', { class: 'sp' }));
+    foot.appendChild(el('button', { type: 'button', class: 'btn ghost', 'data-close': '1', text: 'Batal' }));
+    foot.appendChild(el('button', { type: 'submit', class: 'btn', value: 'save', text: 'Muat naik' }));
+    if (!dlg.open) dlg.showModal();
+    file.focus();
+  }
+
+  async function uploadDoc() {
+    var get = function (n) { return dlgForm.querySelector('#dlgFields [name=' + n + ']'); };
+    var f = get('file').files[0];
+    if (!f) { get('file').reportValidity(); return; }
+    if (f.size > DOC_MAX) { showErr('Fail terlalu besar (had 4 MB).'); return; }
+    var btns = dlg.querySelectorAll('.df button');
+    btns.forEach(function (b) { b.disabled = true; });
+    var submitBtn = dlg.querySelector('.df button[type=submit]');
+    submitBtn.textContent = 'Memuat naik…';
+    try {
+      var unlocked = (await Jom.api({ action: 'unlock' })).unlocked;   // asks for the key if this browser has none
+      var res = await fetch(BASE + 'data.php?upload=1&t=' + encodeURIComponent(SLUG), {
+        method: 'POST', body: f, credentials: 'same-origin',
+        headers: {
+          'Content-Type': 'application/octet-stream',
+          'X-File-Name': encodeURIComponent(f.name),
+          'X-Doc-Title': encodeURIComponent(get('title').value.trim()),
+          'X-Doc-Note': encodeURIComponent(get('note').value.trim()),
+          'X-Doc-Private': get('private').checked ? '1' : '0'
+        }
+      });
+      var d;
+      try { d = await res.json(); } catch (e) { throw new Error(res.status === 413 ? 'Fail terlalu besar (had 4 MB).' : 'Respons pelayan tidak dijangka (HTTP ' + res.status + ').'); }
+      if (!d.ok) throw new Error(d.error || 'Gagal memuat naik.');
+      if (unlocked) { location.reload(); return; }
+      apply(d);
+      dlg.close();
+      Jom.toast('Dimuat naik.');
+    } catch (e) {
+      if (!e.cancelled) showErr(e.message);
+    }
+    submitBtn.textContent = 'Muat naik';
+    btns.forEach(function (b) { b.disabled = false; });
+  }
+
   // ---------- tentative ----------
   function renderPlan() {
     var b = clear($('planBody'));
@@ -314,7 +411,7 @@
   }
 
   function render() {
-    renderHero(); renderOverview(); renderPlan(); renderMembers(); renderGear(); renderBudget();
+    renderHero(); renderOverview(); renderDocs(); renderPlan(); renderMembers(); renderGear(); renderBudget();
     document.querySelectorAll('.owner-only').forEach(function (x) { x.hidden = !IS_OWNER; });
   }
   function apply(r) {
@@ -373,6 +470,11 @@
       ['who', 'Dibawa oleh', 'text', { max: 80, list: memberNames(), help: 'Untuk peralatan bersama.' }],
       ['packed', 'Sudah siap / dikemas', 'check'],
       ['note', 'Catatan', 'text', { max: 200 }]
+    ]; } },
+    docs: { title: 'Dokumen', fields: function () { return [
+      ['title', 'Tajuk', 'text', { req: true, max: 120 }],
+      ['note', 'Catatan', 'text', { max: 300 }],
+      ['private', 'Admin sahaja', 'check', { help: 'Pelawat tidak nampak dokumen ini.' }]
     ]; } },
     budget: { title: 'Kos', fields: function () { return [
       ['item', 'Perkara', 'text', { req: true, max: 80, ph: 'cth. Sewa van, Yuran masuk taman' }],
@@ -473,7 +575,7 @@
     }
     btns.forEach(function (b) { b.disabled = false; });
   }
-  dlgForm.addEventListener('submit', function (ev) { ev.preventDefault(); if (current && current.kind !== 'access') submit('save'); });
+  dlgForm.addEventListener('submit', function (ev) { ev.preventDefault(); if (!current || current.kind === 'access') return; if (current.kind === 'upload') uploadDoc(); else submit('save'); });
   dlg.addEventListener('click', function (ev) {
     if (ev.target.closest('[data-close]')) dlg.close();
     else if (ev.target === dlg) dlg.close();       // click on the backdrop
@@ -518,6 +620,7 @@
     if (b.dataset.add) openForm(b.dataset.add, null);
     else if (b.dataset.do === 'editTrip') openForm('trip', null);
     else if (b.dataset.do === 'access') openAccess();
+    else if (b.dataset.do === 'upload') openUpload();
     else if (b.dataset.copy) copySection(b);
   });
 

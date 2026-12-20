@@ -127,6 +127,18 @@ tr.is-out .nm{text-decoration:line-through;text-decoration-color:rgba(0,0,0,.25)
 .checks .txt{min-width:0;overflow-wrap:anywhere}
 .checks li.done .item{text-decoration:line-through;color:var(--muted)}
 .checks .q{color:var(--muted);font-variant-numeric:tabular-nums}
+/* Documents */
+.docs{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.docs li{display:flex;align-items:center;gap:14px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--soft)}
+.docs .thumb{flex:none;width:52px;height:52px;border-radius:6px;display:grid;place-items:center;overflow:hidden;background:var(--pine);color:var(--sage);font:800 .78rem/1 var(--display);letter-spacing:.04em;text-decoration:none}
+.docs .thumb.img{background:var(--line)}
+.docs .thumb img{width:100%;height:100%;object-fit:cover}
+.docs .txt{flex:1;min-width:0}
+.docs .item{font-weight:700;color:var(--ink);text-decoration:none;overflow-wrap:anywhere}
+.docs .item:hover{color:var(--accent);text-decoration:underline}
+.docs .sub{display:block;color:var(--muted);font-size:.88rem;line-height:1.4;overflow-wrap:anywhere}
+.docs .act{flex:none;display:flex;gap:2px}
+.f input[type=file]{padding:9px 10px;cursor:pointer}
 .checks .empty{margin:10px 16px;padding:12px}
 
 /* Buttons and inputs */

@@ -16,8 +16,108 @@ function fail(int $code, string $msg): void
     reply($code, ['ok' => false, 'error' => $msg]);
 }
 
+/** GET data.php?t=<slug>&doc=<id>[&dl=1]: the file, if this visitor may see the trip (and the document). */
+function serve_doc(): void
+{
+    $trip = trip_get((string)($_GET['t'] ?? ''));
+    $role = $trip ? trip_role($trip, auth_user()) : null;
+    $doc = null;
+    foreach ($trip && can_view($trip, $role) ? $trip['docs'] ?? [] : [] as $d) {
+        if ($d['id'] === (string)$_GET['doc'] && ($role !== null || empty($d['private']))) {
+            $doc = $d;
+        }
+    }
+    $bytes = $doc ? file_read($doc['ref'] ?? '') : null;
+    if ($bytes === null) {
+        fail(404, 'Dokumen tidak dijumpai.');
+    }
+    $ext = $doc['ext'] ?? '';
+    $inline = in_array($ext, DOC_INLINE, true) && empty($_GET['dl']);
+    $name = $doc['name'] ?? ('dokumen.' . $ext);
+    $ascii = preg_replace('/[^A-Za-z0-9._-]+/', '_', $name);
+    header('Content-Type: ' . (DOC_TYPES[$ext] ?? 'application/octet-stream'));
+    header('Content-Disposition: ' . ($inline ? 'inline' : 'attachment') . '; filename="' . $ascii . '"; filename*=UTF-8\'\'' . rawurlencode($name));
+    header('Content-Length: ' . strlen($bytes));
+    header('X-Content-Type-Options: nosniff');
+    if ($ext !== 'pdf') {
+        // Chrome will not show a PDF under a sandbox policy; everything else gets one.
+        header("Content-Security-Policy: sandbox; default-src 'none'; img-src 'self'; style-src 'unsafe-inline'");
+    }
+    header('Cache-Control: private, max-age=3600');
+    echo $bytes;
+    exit;
+}
+
+/**
+ * POST data.php?upload=1&t=<slug> with the raw file as the body (admin only).
+ * Headers: X-File-Name (URL-encoded), X-Doc-Title, X-Doc-Note, X-Doc-Private: 1.
+ * The custom headers mean another site cannot send this without a CORS preflight, which we never allow.
+ */
+function upload_doc(?array $user): void
+{
+    if (empty($_SERVER['HTTP_X_FILE_NAME'])) {
+        fail(415, 'Jenis permintaan tidak sah.');
+    }
+    $origin = (string)($_SERVER['HTTP_ORIGIN'] ?? '');
+    if ($origin !== '' && parse_url($origin, PHP_URL_HOST) !== parse_url('//' . ($_SERVER['HTTP_HOST'] ?? ''), PHP_URL_HOST)) {
+        fail(403, 'Asal permintaan tidak sah.');
+    }
+    if (!$user) {
+        reply(401, ['ok' => false, 'error' => 'Perlukan kunci.', 'need_key' => true]);
+    }
+    $slug = (string)($_GET['t'] ?? '');
+    $trip = trip_get($slug);
+    $role = $trip ? trip_role($trip, $user) : null;
+    if (!$trip || !can_edit($role)) {
+        fail(404, 'Trip tidak dijumpai.');
+    }
+    $name = trim(preg_replace('/[\x00-\x1f\/\\\\]+/', ' ', rawurldecode((string)$_SERVER['HTTP_X_FILE_NAME'])));
+    $name = mb_substr($name, -120);
+    $ext = strtolower(pathinfo($name, PATHINFO_EXTENSION));
+    if (!isset(DOC_TYPES[$ext])) {
+        fail(400, 'Jenis fail tidak disokong. Guna PDF, gambar (JPG, PNG, WEBP), Word, Excel, PowerPoint atau teks.');
+    }
+    $bytes = file_get_contents('php://input', false, null, 0, DOC_MAX + 1);
+    if ($bytes === false || $bytes === '') {
+        fail(400, 'Fail kosong.');
+    }
+    if (strlen($bytes) > DOC_MAX) {
+        fail(413, 'Fail terlalu besar (had 4 MB).');
+    }
+    $title = trim((string)rawurldecode((string)($_SERVER['HTTP_X_DOC_TITLE'] ?? '')));
+    [$meta, $err] = clean_record(COLLS['docs'], [], [
+        'title' => $title !== '' ? $title : pathinfo($name, PATHINFO_FILENAME),
+        'note' => rawurldecode((string)($_SERVER['HTTP_X_DOC_NOTE'] ?? '')),
+        'private' => ($_SERVER['HTTP_X_DOC_PRIVATE'] ?? '') === '1',
+    ]);
+    if ($err) {
+        fail(400, $err);
+    }
+    if (count($trip['docs'] ?? []) >= 50) {
+        fail(400, 'Had 50 dokumen setiap trip.');
+    }
+    try {
+        $id = new_id();
+        $ref = file_save($id . '.' . $ext, $bytes, DOC_TYPES[$ext]);
+        $doc = ['id' => $id] + $meta + ['name' => $name, 'ext' => $ext, 'size' => strlen($bytes), 'ref' => $ref, 'added' => date('c')];
+        $trip = store_update(trip_key($slug), function ($t) use ($doc) {
+            $t['docs'][] = $doc;
+            $t['updated'] = date('c');
+            return $t;
+        });
+    } catch (Throwable $e) {
+        error_log('jom upload: ' . $e->getMessage());
+        fail(500, $e instanceof RuntimeException ? $e->getMessage() : 'Gagal memuat naik. Cuba lagi.');
+    }
+    audit_log('upload', ['trip' => $slug, 'doc' => $id, 'name' => $name, 'size' => strlen($bytes)]);
+    reply(200, ['ok' => true, 'role' => $role, 'trip' => trip_view($trip, $role)]);
+}
+
 $user = auth_user();
 
+if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['doc'])) {
+    serve_doc();
+}
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     $trip = trip_get((string)($_GET['t'] ?? ''));
     $role = $trip ? trip_role($trip, $user) : null;
@@ -28,6 +128,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
 }
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     fail(405, 'Kaedah tidak dibenarkan.');
+}
+
+if (isset($_GET['upload'])) {
+    upload_doc($user);
 }
 
 // Only JSON from this site's own pages (blocks forms posted from other sites).
@@ -157,8 +261,12 @@ try {
         }
         $id = (string)($in['id'] ?? '');
         $data = is_array($in['data'] ?? null) ? $in['data'] : [];
+        if ($coll === 'docs' && $action === 'save' && $id === '') {
+            fail(400, 'Muat naik fail melalui “+ Dokumen”.');
+        }
         $err = null;
-        $trip = store_update(trip_key($slug), function ($t) use ($action, $coll, $id, $data, &$err) {
+        $removed = null;
+        $trip = store_update(trip_key($slug), function ($t) use ($action, $coll, $id, $data, &$err, &$removed) {
             $list = $t[$coll] ?? [];
             $pos = null;
             foreach ($list as $i => $row) {
@@ -171,6 +279,7 @@ try {
                     $err = 'Sudah dipadam.';
                     return $t;
                 }
+                $removed = $list[$pos];
                 array_splice($list, $pos, 1);
             } else {
                 if ($id !== '' && $pos === null) {
@@ -201,12 +310,18 @@ try {
         if ($coll === 'members') {
             index_put($trip);
         }
+        if ($removed && !empty($removed['ref'])) {
+            file_delete($removed['ref']);
+        }
         audit_log($action, ['trip' => $slug, 'coll' => $coll, 'id' => $id]);
     } elseif ($action === 'delete') {
         if (trim((string)($in['confirm'] ?? '')) !== $trip['title']) {
             fail(400, 'Taip nama trip dengan tepat untuk memadamnya.');
         }
         with_lock(trip_key($slug), fn() => raw_del(trip_key($slug)));
+        foreach ($trip['docs'] ?? [] as $d) {
+            file_delete($d['ref'] ?? '');
+        }
         index_remove($slug);
         audit_log('delete', ['trip' => $slug, 'title' => $trip['title']]);
         reply(200, ['ok' => true, 'deleted' => true]);
