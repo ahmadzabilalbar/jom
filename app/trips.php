@@ -213,17 +213,22 @@ function new_slug(string $title, string $year): string
  * Give a trip a new link name, keeping its year: 2026/old-name -> 2026/new-name. The old link keeps working
  * (alias:<old> -> new). Returns the new slug.
  */
-function trip_rename(string $old, string $name): string
+function trip_rename(string $old, string $name, ?string $year = null): string
 {
     if (trim($name) === '') {
         throw new InvalidArgumentException('Beri nama pautan.');
     }
-    $year = str_contains($old, '/') ? explode('/', $old)[0] : date('Y');
+    $auto = $year !== null;   // moved to another year by its date: take -2, -3… if the name is taken there
+    $year ??= str_contains($old, '/') ? explode('/', $old)[0] : date('Y');
     $new = $year . '/' . slugify($name);
     if ($new === $old) {
         return $old;
     }
-    if (!preg_match(SLUG_RE, $new) || raw_get(trip_key($new)) !== null) {
+    if ($auto) {
+        for ($n = 2, $base = $new; raw_get(trip_key($new)) !== null; $n++) {
+            $new = $base . '-' . $n;
+        }
+    } elseif (!preg_match(SLUG_RE, $new) || raw_get(trip_key($new)) !== null) {
         throw new InvalidArgumentException('Pautan ' . $new . ' sudah digunakan oleh trip lain.');
     }
     $trip = with_lock(trip_key($old), function () use ($old, $new) {
@@ -244,6 +249,24 @@ function trip_rename(string $old, string $name): string
     index_remove($old);
     index_put($trip);
     return $new;
+}
+
+/** The year a trip's link should start with: its start date's year, else the year in its link now. */
+function trip_year(array $t): string
+{
+    return preg_match('/^(\d{4})-/', (string)($t['start'] ?? ''), $m) ? $m[1] : explode('/', $t['slug'])[0];
+}
+
+/** Move the trip's link to its start date's year (2026/name -> 2027/name). Returns the slug it has now. */
+function trip_fix_year(array $t): string
+{
+    $slug = $t['slug'];
+    [$year, $name] = array_pad(explode('/', $slug, 2), 2, '');
+    $want = trip_year($t);
+    if ($name === '' || $want === $year) {
+        return $slug;
+    }
+    return trip_rename($slug, $name, $want);
 }
 
 /** Folder the site is served from: "/" on Vercel, "/jom/" on XAMPP. */
@@ -269,8 +292,12 @@ function trip_url(string $slug, array $query = []): string
 /** Move trips with old slugs (name-8aab) to <year>/<name>. The old link keeps working through alias:<old>. */
 function migrate_slugs(): void
 {
-    foreach (array_keys(store_get('trips')) as $old) {
+    foreach (store_get('trips') as $old => $entry) {
         if (str_contains((string)$old, '/')) {
+            // Link year follows the trip's start date.
+            if (preg_match('/^(\d{4})-/', (string)($entry['start'] ?? ''), $m) && explode('/', $old)[0] !== $m[1]) {
+                trip_fix_year(['slug' => $old, 'start' => $entry['start']]);
+            }
             continue;
         }
         $trip = with_lock(trip_key($old), function () use ($old) {
@@ -278,7 +305,7 @@ function migrate_slugs(): void
             if (!$t) {
                 return null;
             }
-            $t['slug'] = new_slug($t['title'], substr($t['created'] ?? '', 0, 4) ?: date('Y'));
+            $t['slug'] = new_slug($t['title'], substr((string)($t['start'] ?? ''), 0, 4) ?: substr($t['created'] ?? '', 0, 4) ?: date('Y'));
             store_set(trip_key($t['slug']), $t);
             raw_set('alias:' . $old, $t['slug']);
             raw_del(trip_key($old));

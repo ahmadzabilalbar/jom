@@ -325,6 +325,12 @@ try {
         }
         index_put($trip);
         audit_log('update', ['trip' => $slug, 'fields' => array_keys($fields)]);
+        // A start date in another year moves the link there (the old link redirects).
+        $moved = trip_fix_year($trip);
+        if ($moved !== $slug) {
+            $trip = trip_get($moved);
+            audit_log('rename', ['trip' => $slug, 'to' => $moved]);
+        }
     } elseif ($action === 'save' || $action === 'remove') {
         $coll = (string)($in['coll'] ?? '');
         if (!isset(COLLS[$coll])) {

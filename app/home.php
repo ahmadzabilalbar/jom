@@ -22,7 +22,7 @@ function trip_card(array $t, string $today, bool $showVis): void
 <span class="foot">
 <?php if ($when): ?><span><?= e($when) ?></span><?php endif; ?>
 <?php if (!empty($t['destination'])): ?><span><?= e($t['destination']) ?></span><?php endif; ?>
-<span><?= (int)($t['going'] ?? 0) ?> pergi</span>
+<span><?= (int)($t['going'] ?? 0) ?> ikut</span>
 </span>
 </a></li>
 <?php
