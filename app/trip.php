@@ -37,7 +37,7 @@ if (!can_view($trip, $role)) {
 $view = trip_view($trip, $role);
 $nav = [['Maklumat', '#overview'], ['Tentatif', '#plan'], ['Ahli', '#members'], ['Barang', '#gear'], ['Bajet', '#budget']];
 // ?admin shows the edit buttons; the first save asks for the key (like uumit-csr).
-$classes = ($user || isset($_GET['admin'])) ? 'can-edit is-owner' : '';
+$classes = (($user || isset($_GET['admin'])) ? 'can-edit is-owner ' : '') . 'theme-' . trip_type($trip);
 page_start($trip['title'] . ' · ' . app_config()['site_name'], $classes, $nav);
 ?>
 <header class="hero" id="hero">
@@ -111,6 +111,7 @@ page_start($trip['title'] . ' · ' . app_config()['site_name'], $classes, $nav);
 <script>
 var TRIP = <?= js($view) ?>;
 var ROLE = <?= js($role) ?>;
+var TYPES = <?= js(TRIP_TYPES) ?>;
 var ADMIN_MODE = <?= js($user || isset($_GET['admin'])) ?>;
 </script>
 <?php page_end(['assets/trip.js']); ?>

@@ -2,11 +2,22 @@
   /* Pine forest at dusk: dark pine header, sand paper, sunset orange for actions. */
   --bg:#f5f1e8;--card:#fff;--soft:#faf7f0;--ink:#1f2a27;--muted:#5b6662;--line:#e3ddd0;
   --pine:#173a31;--pine2:#22503f;--sage:#b9d8c2;--sand:#f5f1e8;
-  --accent:#b4471a;--accent-hi:#c9541f;--on-accent:#fff;--chip:#fbe9df;
+  --accent:#b4471a;--accent-hi:#c9541f;--on-accent:#fff;
   --ok:#2c6e49;--okbg:#e7f3ea;--maybe:#8a5a00;--maybebg:#fdf1d6;--out:#8b2f2f;--outbg:#f9e6e4;
   --display:"Archivo",system-ui,sans-serif;
-  --navh:52px
+  --navh:52px;
+  --chip:color-mix(in srgb,var(--accent) 13%,#fff);
+  --ridge:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 46' preserveAspectRatio='none'%3E%3Cpath d='M0 0h240v22l-22-16-26 24-20-14-30 26-24-20-22 12-28-22-24 18-20-12-24 20V0z'/%3E%3C/svg%3E");
+  --ridge2:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 46' preserveAspectRatio='none'%3E%3Cpath d='M0 0h240v8l-30 18-26-16-34 22-22-14-30 18-26-20-28 14-24-12L0 20z'/%3E%3C/svg%3E")
 }
+/* Trip types: each has its own colours (trips.php TRIP_TYPES). Camping is the :root default. */
+.theme-travel{--bg:#f3f2ee;--soft:#f8f7f3;--line:#dfdde0;--pine:#1c2b4a;--pine2:#2a3f69;--sage:#c3d3f0;--sand:#f3f2ee;--accent:#a8323e;--accent-hi:#bd3b48}
+.theme-explore{--bg:#f6f0e4;--soft:#faf6ee;--line:#e5dac6;--pine:#3a2a1c;--pine2:#54402c;--sage:#e8d2a6;--sand:#f6f0e4;--accent:#1e6b70;--accent-hi:#247a80}
+.theme-beach{--bg:#f4f3ec;--soft:#f9f8f3;--line:#dde0d8;--pine:#0c4550;--pine2:#145e69;--sage:#a9e1da;--sand:#f4f3ec;--accent:#b8402c;--accent-hi:#c94a35;
+  --ridge:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 46' preserveAspectRatio='none'%3E%3Cpath d='M0 0h240v24c-20 0-20 14-40 14s-20-14-40-14-20 14-40 14-20-14-40-14-20 14-40 14S20 24 0 24z'/%3E%3C/svg%3E");
+  --ridge2:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 46' preserveAspectRatio='none'%3E%3Cpath d='M0 0h240v10c-20 0-20 12-40 12s-20-12-40-12-20 12-40 12-20-12-40-12-20 12-40 12S20 10 0 10z'/%3E%3C/svg%3E")}
+[class*="theme-"]{--chip:color-mix(in srgb,var(--accent) 13%,#fff)}
+.theme-family{--bg:#f6f1f2;--soft:#faf6f7;--line:#e6dade;--pine:#3a2146;--pine2:#53305f;--sage:#e5c8ec;--sand:#f6f1f2;--accent:#8f3a8a;--accent-hi:#a3449d}
 *{box-sizing:border-box}
 html{scroll-padding-top:calc(var(--navh) + 12px)}
 @media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
@@ -20,32 +31,34 @@ a{color:var(--accent)}
 .topnav{position:sticky;top:0;z-index:20;height:var(--navh);background:var(--pine)}
 .topnav .in{display:flex;align-items:center;gap:2px;height:100%;max-width:960px;margin:0 auto;padding:0 20px;overflow-x:auto;scrollbar-width:none}
 .topnav .in::-webkit-scrollbar{display:none}
-.topnav a,.topnav button.lnk{display:block;white-space:nowrap;padding:6px 12px;border:0;border-radius:6px;background:none;color:#cfe0d5;text-decoration:none;font:inherit;font-weight:700;font-size:.92rem;cursor:pointer}
+.topnav a,.topnav button.lnk{display:block;white-space:nowrap;padding:6px 12px;border:0;border-radius:6px;background:none;color:color-mix(in srgb,var(--sage) 75%,#fff);text-decoration:none;font:inherit;font-weight:700;font-size:.92rem;cursor:pointer}
 .topnav a:hover,.topnav button.lnk:hover{color:#fff;background:rgba(255,255,255,.08)}
 .topnav a.on{color:var(--pine);background:var(--sage)}
 .topnav .brand{font-family:var(--display);font-stretch:118%;font-weight:800;font-size:1.05rem;color:#fff;padding-left:0;margin-right:8px}
 .topnav .brand:hover{background:none}
 .topnav .sp{flex:1}
-.topnav .who{color:#9fbcac;font-size:.88rem;padding:0 6px;white-space:nowrap}
+.topnav .who{color:color-mix(in srgb,var(--sage) 75%,var(--pine));font-size:.88rem;padding:0 6px;white-space:nowrap}
 .topnav :focus-visible{outline-color:var(--sage)}
 
 /* Header */
 .hero{background:var(--pine);color:var(--sand)}
-.hero.has-img{background:linear-gradient(90deg,rgba(23,58,49,.94),rgba(23,58,49,.86) 55%,rgba(23,58,49,.74)),var(--hero-img) center/cover no-repeat,var(--pine)}
+.hero.has-img{background:linear-gradient(90deg,color-mix(in srgb,var(--pine) 94%,transparent),color-mix(in srgb,var(--pine) 86%,transparent) 55%,color-mix(in srgb,var(--pine) 74%,transparent)),var(--hero-img) center/cover no-repeat,var(--pine)}
 .hero-in{max-width:960px;margin:0 auto;padding:40px 20px 30px}
 .hero.has-img .hero-in{padding-top:64px;text-shadow:0 1px 3px rgba(0,0,0,.4)}
 .kicker{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
 h1{font-family:var(--display);font-stretch:125%;font-weight:800;font-size:clamp(2.3rem,7.5vw,4.2rem);line-height:.98;letter-spacing:-.01em;margin:0;overflow-wrap:anywhere}
-.lede{margin:14px 0 0;max-width:36em;font-size:1.12rem;color:#d6e4db}
-.meta{display:flex;flex-wrap:wrap;gap:12px 40px;margin-top:26px;padding-top:18px;border-top:1px solid rgba(185,216,194,.3)}
+.lede{margin:14px 0 0;max-width:36em;font-size:1.12rem;color:color-mix(in srgb,var(--sage) 45%,#fff)}
+.meta{display:flex;flex-wrap:wrap;gap:12px 40px;margin-top:26px;padding-top:18px;border-top:1px solid color-mix(in srgb,var(--sage) 30%,transparent)}
 .meta span{display:flex;flex-direction:column;gap:1px;font-size:1.02rem}
 .meta b{color:var(--sage);font-weight:400;font-size:.85rem}
 /* Mountain ridge under the header */
-.ridge{height:46px;margin-bottom:28px;background:
-  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 46' preserveAspectRatio='none'%3E%3Cpath fill='%2322503f' d='M0 0h240v22l-22-16-26 24-20-14-30 26-24-20-22 12-28-22-24 18-20-12-24 20V0z'/%3E%3Cpath fill='%23173a31' d='M0 0h240v8l-30 18-26-16-34 22-22-14-30 18-26-20-28 14-24-12L0 20z'/%3E%3C/svg%3E") 0 0/240px 46px repeat-x}
+.ridge{position:relative;height:46px;margin-bottom:28px}
+.ridge::before,.ridge::after{content:"";position:absolute;inset:0;-webkit-mask:var(--ridge) 0 0/240px 46px repeat-x;mask:var(--ridge) 0 0/240px 46px repeat-x;background:var(--pine2)}
+.ridge::after{-webkit-mask-image:var(--ridge2);mask-image:var(--ridge2);background:var(--pine)}
 
 .pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.78rem;font-weight:700;letter-spacing:.02em;white-space:nowrap}
-.pill.vis{background:rgba(185,216,194,.18);color:var(--sage);box-shadow:inset 0 0 0 1px rgba(185,216,194,.45)}
+.pill.vis{background:color-mix(in srgb,var(--sage) 18%,transparent);color:var(--sage);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--sage) 45%,transparent)}
+.pill.type{background:var(--pine);color:var(--sage)}
 .pill.going{background:var(--okbg);color:var(--ok)}
 .pill.maybe{background:var(--maybebg);color:var(--maybe)}
 .pill.out{background:var(--outbg);color:var(--out)}
@@ -87,7 +100,7 @@ td .sub,.checks .sub{display:block;color:var(--muted);font-size:.9rem;line-heigh
 .day h3 small{font-family:"Atkinson Hyperlegible",system-ui,sans-serif;font-weight:400;font-size:.92rem;color:var(--muted)}
 tr.is-out{color:var(--muted)}
 tr.is-out .nm{text-decoration:line-through;text-decoration-color:rgba(0,0,0,.25)}
-.tag{display:inline-block;margin-left:6px;padding:0 7px;border-radius:4px;background:#eef3ef;color:var(--pine2);font-size:.75rem;font-weight:700;vertical-align:1px}
+.tag{display:inline-block;margin-left:6px;padding:0 7px;border-radius:4px;background:color-mix(in srgb,var(--sage) 28%,#fff);color:var(--pine2);font-size:.75rem;font-weight:700;vertical-align:1px}
 .show-sm{display:none!important}
 .tag.new{background:var(--chip);color:var(--accent)}
 
@@ -122,7 +135,7 @@ tr.is-out .nm{text-decoration:line-through;text-decoration-color:rgba(0,0,0,.25)
 .btn:disabled{opacity:.6;cursor:default}
 .btn.ghost{background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 1px #cfc7b6}
 .btn.ghost:hover{background:var(--soft)}
-.btn.copy{background:var(--card);color:var(--accent);box-shadow:inset 0 0 0 1px #e2b9a3}
+.btn.copy{background:var(--card);color:var(--accent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 38%,#fff)}
 .btn.copy:hover{background:var(--chip)}
 .btn.ok,.btn.copy.ok{background:var(--ok);color:#fff;box-shadow:none}.btn.err{background:var(--out)}
 .btn.danger{background:var(--card);color:var(--out);box-shadow:inset 0 0 0 1px #dcb4b0}

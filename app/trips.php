@@ -13,6 +13,11 @@ require_once __DIR__ . '/auth.php';
 // New trips: <year>/<name>, e.g. 2026/jalan-jalan-putrajaya. Older trips (name-8aab) are moved by migrate_slugs().
 const SLUG_RE = '/^(?:\d{4}\/)?[a-z0-9][a-z0-9-]{0,79}$/';
 const VISIBILITY = ['public', 'unlisted', 'private'];
+// Trip type sets the colour theme (.theme-<type> in jom.css). Trips without a type look like camping.
+const TRIP_TYPES = [
+    'camping' => 'Perkhemahan', 'travel' => 'Melancong', 'explore' => 'Jelajah & mendaki',
+    'beach' => 'Pantai & pulau', 'family' => 'Hari keluarga & riadah',
+];
 const MAX_ITEMS = 500;
 
 // Field rules: type, max length, required (*).
@@ -21,6 +26,7 @@ const TRIP_FIELDS = [
     'start' => 'date', 'end' => 'date', 'meet' => 's160', 'contact' => 's160',
     'summary' => 's1500', 'notes' => 's3000', 'cover' => 'url', 'currency' => 's6',
     'visibility' => 'enum:public,unlisted,private', 'joinable' => 'bool',
+    'type' => 'enum:camping,travel,explore,beach,family',
 ];
 const COLLS = [
     // Tentative (itinerary)
@@ -34,7 +40,7 @@ const COLLS = [
 ];
 const FIELD_LABELS = [
     'what' => 'aktiviti', 'day' => 'hari', 'time' => 'masa', 'where' => 'tempat', 'name' => 'nama', 'phone' => 'telefon',
-    'item' => 'barang', 'amount' => 'jumlah', 'qty' => 'kuantiti', 'title' => 'nama trip', 'cover' => 'pautan gambar muka depan',
+    'item' => 'barang', 'amount' => 'jumlah', 'qty' => 'kuantiti', 'title' => 'nama trip', 'type' => 'jenis trip', 'cover' => 'pautan gambar muka depan',
     'start' => 'tarikh mula', 'end' => 'tarikh tamat', 'paid_by' => 'dibayar oleh', 'who' => 'dibawa oleh',
     'destination' => 'destinasi', 'meet' => 'tempat berkumpul', 'contact' => 'hubungi', 'role' => 'peranan',
     'ride' => 'kenderaan', 'note' => 'catatan', 'notes' => 'catatan', 'summary' => 'tentang trip', 'tagline' => 'penerangan ringkas',
@@ -54,6 +60,11 @@ function trip_get(string $slug): ?array
     }
     $t = store_get(trip_key($slug));
     return $t ? $t : null;
+}
+
+function trip_type(array $t): string
+{
+    return isset(TRIP_TYPES[$t['type'] ?? '']) ? $t['type'] : 'camping';
 }
 
 /** 'owner' for the admin, otherwise null (read only). */
@@ -221,6 +232,7 @@ function index_put(array $trip): void
     store_update('trips', function ($idx) use ($trip) {
         $idx[$trip['slug']] = [
             'title' => $trip['title'],
+            'type' => $trip['type'] ?? 'camping',
             'tagline' => $trip['tagline'] ?? '',
             'destination' => $trip['destination'] ?? '',
             'start' => $trip['start'] ?? '',
@@ -253,6 +265,7 @@ function trip_create(string $title, array $user): array
         'title' => $title,
         'tagline' => '', 'destination' => '', 'start' => '', 'end' => '',
         'meet' => '', 'contact' => '', 'summary' => '', 'notes' => '', 'cover' => '',
+        'type' => 'camping',
         'currency' => app_config()['currency'],
         'visibility' => 'private',
         'joinable' => false,

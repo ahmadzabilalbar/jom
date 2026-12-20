@@ -8,8 +8,12 @@ function asset(string $path): string
     return base_url() . $path . (is_file($f) ? '?v=' . filemtime($f) : '');
 }
 
+// Top-bar colour per trip type (same as --pine in jom.css), for the phone's address bar.
+const THEME_COLOR = ['camping' => '#173a31', 'travel' => '#1c2b4a', 'explore' => '#3a2a1c', 'beach' => '#0c4550', 'family' => '#3a2146'];
+
 function page_start(string $title, string $bodyClass = '', array $nav = []): void
 {
+    $themeColor = preg_match('/\btheme-(\w+)/', $bodyClass, $m) ? (THEME_COLOR[$m[1]] ?? '#173a31') : '#173a31';
     if (extension_loaded('zlib') && !ini_get('zlib.output_compression')) {
         ob_start('ob_gzhandler');
     }
@@ -23,7 +27,7 @@ function page_start(string $title, string $bodyClass = '', array $nav = []): voi
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
-<meta name="theme-color" content="#173a31">
+<meta name="theme-color" content="<?= e($themeColor) ?>">
 <title><?= e($title) ?></title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23173a31'/%3E%3Cpath d='M4 25l9-14 5 7 3-4 7 11z' fill='%23b9d8c2'/%3E%3Ccircle cx='23' cy='9' r='3' fill='%23c9541f'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">

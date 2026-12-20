@@ -75,7 +75,12 @@
       hero.classList.remove('has-img');
       hero.style.removeProperty('--hero-img');
     }
+    var type = TYPES[t.type] ? t.type : 'camping';
+    document.body.className = document.body.className.replace(/\btheme-\w+/, '').trim() + ' theme-' + type;
+    var tc = document.querySelector('meta[name=theme-color]');
+    if (tc) tc.content = getComputedStyle(document.body).getPropertyValue('--pine').trim();
     var k = clear($('kicker'));
+    k.appendChild(el('span', { class: 'pill vis', text: TYPES[type] }));
     var labels = { public: 'Awam', unlisted: 'Sesiapa dengan pautan', private: 'Peribadi' };
     k.appendChild(el('span', { class: 'pill vis', text: labels[t.visibility] || t.visibility }));
     if (t.start) {
@@ -333,6 +338,7 @@
     trip: { title: 'Maklumat trip', fields: function () {
       var f = [
         ['title', 'Nama trip', 'text', { req: true, max: 100 }],
+        ['type', 'Jenis trip', 'select', { opts: Object.keys(TYPES).map(function (k) { return [k, TYPES[k]]; }), help: 'Menentukan warna tema halaman trip.' }],
         ['tagline', 'Penerangan ringkas', 'text', { max: 160, ph: 'cth. Berkhemah 3H2M di tepi air terjun' }],
         ['destination', 'Destinasi', 'text', { max: 120 }],
         [['start', 'Tarikh mula', 'date'], ['end', 'Tarikh tamat', 'date', { help: 'Biarkan kosong untuk trip sehari.' }]],
