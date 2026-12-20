@@ -1,7 +1,8 @@
 <?php
 // Trip documents (itinerary PDF, tickets, permits, maps).
 //   Locally (XAMPP): data/files/<name>
-//   On Vercel: Vercel Blob (BLOB_READ_WRITE_TOKEN), private store. Files are always served through
+//   On Vercel: Vercel Blob, private store. Connecting the store to the project sets BLOB_STORE_ID; each request
+//   then carries a short-lived Vercel OIDC token (x-vercel-oidc-token). An older BLOB_READ_WRITE_TOKEN also works. Files are always served through
 //   data.php?doc=, which checks that the visitor may see the trip, so a private trip keeps its files private.
 
 require_once __DIR__ . '/store.php';
@@ -22,16 +23,25 @@ const DOC_TYPES = [
 // Opened in the browser tab; the rest are downloaded.
 const DOC_INLINE = ['pdf', 'jpg', 'jpeg', 'png', 'webp', 'gif', 'txt'];
 
-function blob_token(): string
+/** [bearer token, store id] for Vercel Blob, or null when no store is connected. */
+function blob_auth(): ?array
 {
-    return (string)(getenv('BLOB_READ_WRITE_TOKEN') ?: '');
+    $rw = (string)(getenv('BLOB_READ_WRITE_TOKEN') ?: '');
+    if ($rw !== '') {
+        return [$rw, explode('_', $rw)[3] ?? ''];
+    }
+    $store = trim((string)(getenv('BLOB_STORE_ID') ?: ''));
+    $oidc = trim((string)($_SERVER['HTTP_X_VERCEL_OIDC_TOKEN'] ?? getenv('VERCEL_OIDC_TOKEN') ?: ''));
+    if ($store === '' || $oidc === '') {
+        return null;
+    }
+    return [$oidc, str_starts_with($store, 'store_') ? substr($store, 6) : $store];
 }
 
 /** One call to the Vercel Blob API. Returns [http code, body]. */
 function blob_call(string $method, string $url, ?string $body, array $headers): array
 {
-    $token = blob_token();
-    $store = explode('_', $token)[3] ?? '';
+    [$token, $store] = blob_auth();
     $ch = curl_init($url);
     curl_setopt_array($ch, [
         CURLOPT_CUSTOMREQUEST => $method,
@@ -60,7 +70,7 @@ function blob_api(): string
 /** Save the bytes; returns a reference for file_read/file_delete ("local:<name>" or the blob URL). */
 function file_save(string $name, string $bytes, string $mime): string
 {
-    if (blob_token() !== '') {
+    if (blob_auth()) {
         $url = blob_api() . '/?' . http_build_query(['pathname' => 'jom/' . $name]);
         // A store is either private or public; try private first.
         foreach (['private', 'public'] as $access) {
@@ -82,6 +92,7 @@ function file_save(string $name, string $bytes, string $mime): string
         throw new RuntimeException('Gagal memuat naik ke storan fail.');
     }
     if (getenv('VERCEL')) {
+        error_log('jom: no Blob credentials (BLOB_STORE_ID ' . (getenv('BLOB_STORE_ID') ? 'set' : 'missing') . ', OIDC header ' . (isset($_SERVER['HTTP_X_VERCEL_OIDC_TOKEN']) ? 'present' : 'missing') . ')');
         throw new RuntimeException('Storan fail belum disediakan (Vercel Blob).');
     }
     $dir = DATA_DIR . '/files';
@@ -103,7 +114,7 @@ function file_read(string $ref): ?string
         $v = is_file($f) ? file_get_contents($f) : false;
         return $v === false ? null : $v;
     }
-    if (!preg_match('#^https://[a-z0-9.-]+\.blob\.vercel-storage\.com/#i', $ref) || blob_token() === '') {
+    if (!preg_match('#^https://[a-z0-9.-]+\.blob\.vercel-storage\.com/#i', $ref) || !blob_auth()) {
         return null;
     }
     [$code, $res] = blob_call('GET', $ref, null, []);
@@ -115,7 +126,7 @@ function file_delete(string $ref): void
     try {
         if (str_starts_with($ref, 'local:')) {
             @unlink(DATA_DIR . '/files/' . basename(substr($ref, 6)));
-        } elseif (blob_token() !== '') {
+        } elseif (blob_auth()) {
             blob_call('POST', blob_api() . '/delete', json_encode(['urls' => [$ref]]), ['Content-Type: application/json']);
         }
     } catch (Throwable $e) {

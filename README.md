@@ -32,8 +32,9 @@ Open http://localhost/jom/ — data is written to `data/` (blocked from the web 
 ## Deploy to Vercel
 1. Import the GitHub repo into Vercel (framework preset: *Other*). `vercel.json` sets up the PHP runtime.
 2. Storage → add **Upstash Redis** (Marketplace) to the project. It sets `KV_REST_API_URL` and `KV_REST_API_TOKEN`.
-3. Storage → add **Blob** (choose *Private*) and connect it to the project. It sets `BLOB_READ_WRITE_TOKEN`,
-   which document uploads need. Without it uploads show an error; everything else works.
+3. Storage → add **Blob** (choose *Private*) and connect it to the project. It sets `BLOB_STORE_ID`; the app
+   signs in with the Vercel OIDC token each request carries (older setups: `BLOB_READ_WRITE_TOKEN`).
+   Document uploads need it. Without it uploads show an error; everything else works.
 4. Environment variables (Settings → Environment Variables):
    | Name | Required | Purpose |
    |---|---|---|
