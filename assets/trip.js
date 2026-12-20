@@ -702,7 +702,24 @@
     box.appendChild(el('p', { class: 'hint', text: 'Ubah melalui “Sunting maklumat”. Nombor telefon, umur, OKU, status bayaran dan catatan ahli hanya dipaparkan kepada superadmin.' }));
     var link = location.origin + BASE + SLUG;
     var linkIn = el('input', { type: 'text', readonly: true, value: link, 'aria-label': 'Pautan trip' });
-    box.appendChild(el('div', { class: 'inline-form', style: 'margin-bottom:20px' }, [linkIn, el('button', { type: 'button', class: 'btn ghost', text: 'Salin pautan', onclick: async function () { Jom.toast(await Jom.copyText(link) ? 'Pautan disalin.' : 'Gagal menyalin.', false); } })]));
+    box.appendChild(el('div', { class: 'inline-form', style: 'margin-bottom:12px' }, [linkIn, el('button', { type: 'button', class: 'btn ghost', text: 'Salin pautan', onclick: async function () { Jom.toast(await Jom.copyText(link) ? 'Pautan disalin.' : 'Gagal menyalin.', false); } })]));
+
+    // Change the link name (the year stays). The old link keeps working.
+    if (KNOWN) {
+      var year = SLUG.split('/')[0], rn = el('input', { type: 'text', maxlength: 60, value: SLUG.split('/').slice(1).join('/'), autocapitalize: 'none', spellcheck: 'false', 'aria-label': 'Nama pautan baharu' });
+      box.appendChild(el('label', { class: 'f', style: 'margin:0' }, [el('span', { text: 'Tukar nama pautan' })]));
+      box.appendChild(el('div', { class: 'inline-form', style: 'margin-bottom:4px' }, [
+        el('span', { class: 'hint', style: 'margin:0', text: '…/' + year + '/' }), rn,
+        el('button', { type: 'button', class: 'btn ghost', text: 'Tukar', onclick: async function () {
+          try {
+            var r = await Jom.api({ action: 'rename', t: SLUG, name: rn.value });
+            if (r.slug === SLUG) { showErr(''); return; }
+            location.href = BASE + r.slug + location.search;
+          } catch (e) { showErr(e.message); }
+        } })
+      ]));
+      box.appendChild(el('p', { class: 'hint', style: 'margin:0 0 20px', text: 'Huruf kecil, nombor dan sengkang. Pautan lama masih berfungsi dan dibawa ke pautan baharu. Admin trip perlu memasukkan kunci semula.' }));
+    }
 
     // Trip admins: add and change on this trip only (no deleting, settings or private member details).
     box.appendChild(el('h3', { style: 'margin:6px 0 4px', text: 'Admin trip' }));

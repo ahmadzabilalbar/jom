@@ -15,6 +15,11 @@ if (!$user && $as === '' && $role === 'editor') {
 }
 $owner = $user || admin_link();
 
+if (!$trip && preg_match(SLUG_RE, $slug) && ($to = raw_get('alias:' . $slug))) {
+    // The trip's link was renamed: go to the new one.
+    header('Location: ' . trip_url($to, array_diff_key($_GET, ['t' => 1, 'pretty' => 1])), true, 301);
+    exit;
+}
 if (!$trip) {
     http_response_code(404);
     page_start('Trip tidak dijumpai');

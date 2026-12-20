@@ -255,7 +255,7 @@ try {
     }
     // Trip admins add and change; deleting, settings and private member details are for the superadmin.
     if ($role !== 'owner') {
-        if (in_array($action, ['remove', 'delete', 'admin_add', 'admin_remove'], true)) {
+        if (in_array($action, ['remove', 'delete', 'admin_add', 'admin_remove', 'rename'], true)) {
             fail(403, 'Hanya superadmin boleh memadam atau mengubah tetapan ini.');
         }
         if (is_array($in['fields'] ?? null)) {
@@ -265,6 +265,16 @@ try {
             $hidden = ($in['coll'] ?? '') === 'members' ? PRIVATE_MEMBER_FIELDS : (($in['coll'] ?? '') === 'docs' ? ['private'] : []);
             $in['data'] = array_diff_key($in['data'], array_flip($hidden));
         }
+    }
+
+    if ($action === 'rename') {
+        try {
+            $new = trip_rename($slug, (string)($in['name'] ?? ''));
+        } catch (InvalidArgumentException $e) {
+            fail(400, $e->getMessage());
+        }
+        audit_log('rename', ['trip' => $slug, 'to' => $new]);
+        reply(200, ['ok' => true, 'slug' => $new]);
     }
 
     if ($action === 'admin_add' || $action === 'admin_remove') {

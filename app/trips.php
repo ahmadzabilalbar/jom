@@ -209,6 +209,43 @@ function new_slug(string $title, string $year): string
     return $slug;
 }
 
+/**
+ * Give a trip a new link name, keeping its year: 2026/old-name -> 2026/new-name. The old link keeps working
+ * (alias:<old> -> new). Returns the new slug.
+ */
+function trip_rename(string $old, string $name): string
+{
+    if (trim($name) === '') {
+        throw new InvalidArgumentException('Beri nama pautan.');
+    }
+    $year = str_contains($old, '/') ? explode('/', $old)[0] : date('Y');
+    $new = $year . '/' . slugify($name);
+    if ($new === $old) {
+        return $old;
+    }
+    if (!preg_match(SLUG_RE, $new) || raw_get(trip_key($new)) !== null) {
+        throw new InvalidArgumentException('Pautan ' . $new . ' sudah digunakan oleh trip lain.');
+    }
+    $trip = with_lock(trip_key($old), function () use ($old, $new) {
+        $t = store_get(trip_key($old));
+        if (!$t) {
+            return null;
+        }
+        $t['slug'] = $new;
+        $t['updated'] = date('c');
+        store_set(trip_key($new), $t);
+        raw_set('alias:' . $old, $new);
+        raw_del(trip_key($old));
+        return $t;
+    });
+    if (!$trip) {
+        throw new InvalidArgumentException('Trip tidak dijumpai.');
+    }
+    index_remove($old);
+    index_put($trip);
+    return $new;
+}
+
 /** Folder the site is served from: "/" on Vercel, "/jom/" on XAMPP. */
 function base_url(): string
 {
