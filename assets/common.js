@@ -22,7 +22,9 @@ var Jom = (function () {
     for (var i = 0; data.need_key && !(opts && opts.noPrompt) && i < 3; i++) {
       var k = window.prompt(i ? 'Kunci salah. Cuba lagi:' : 'Masukkan kunci untuk kemas kini:', '');
       if (k === null || k.trim() === '') throw new Cancelled();
-      data = await post(Object.assign({ key: k.trim() }, body));
+      // On a trip opened with ?<trip admin>, the key is that admin's own.
+      var who = window.ADMIN_AS ? { as: ADMIN_AS, t: body.t || (window.TRIP && TRIP.slug) } : {};
+      data = await post(Object.assign({ key: k.trim() }, who, body));
       if (data.status === 403 && data.error === 'Kunci salah') data.need_key = true;
       else if (data.ok) data.unlocked = true;
     }

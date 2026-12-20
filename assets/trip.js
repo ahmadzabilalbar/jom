@@ -1,9 +1,9 @@
 // Trip page: draws every section from TRIP (sent by trip.php) and edits through data.php.
 (function () {
   var el = Jom.el;
-  var CAN_EDIT = ADMIN_MODE;                // ?admin: edit buttons (saving asks for the key)
-  var IS_OWNER = ADMIN_MODE;
-  var KNOWN = ROLE !== null;                 // key entered: sees phones / payment
+  var CAN_EDIT = ADMIN_MODE;                // ?zabil or ?<trip admin>: edit buttons (saving asks for the key)
+  var IS_OWNER = OWNER_MODE;                 // superadmin: delete, settings, private member details, trip admins
+  var KNOWN = ROLE === 'owner';              // superadmin key entered: sees phones / payment / age
   var SLUG = TRIP.slug;
 
   // ---------- small helpers ----------
@@ -20,11 +20,12 @@
   }
   function dateRange(a, b) {
     if (!a) return '';
-    if (!b || b === a) return fmtDay(a, true);
+    if (!b || b === a) return parseDay(a).toLocaleDateString('ms-MY', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' });
+    // With day names: "Khamis, 7 Jan – Jumaat, 8 Jan 2027".
     var da = parseDay(a), db = parseDay(b);
     var sameY = da.getFullYear() === db.getFullYear();
-    return da.toLocaleDateString('ms-MY', sameY ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' }) +
-      ' – ' + db.toLocaleDateString('ms-MY', { day: 'numeric', month: 'short', year: 'numeric' });
+    return da.toLocaleDateString('ms-MY', sameY ? { weekday: 'long', day: 'numeric', month: 'short' } : { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' }) +
+      ' – ' + db.toLocaleDateString('ms-MY', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' });
   }
   function daysBetween(a, b) { return Math.round((parseDay(b) - parseDay(a)) / 86400000); }
   function todayStr() {
@@ -171,7 +172,7 @@
     box.appendChild(el('label', { class: 'f' }, [el('span', { text: 'Fail' }), file, el('small', { text: 'PDF, gambar, Word, Excel, PowerPoint atau teks. Had 4 MB.' })]));
     box.appendChild(el('label', { class: 'f' }, [el('span', { text: 'Tajuk' }), title]));
     box.appendChild(fieldWithValue(['note', 'Catatan', 'text', { max: 300 }], {}));
-    box.appendChild(fieldWithValue(['private', 'Admin sahaja', 'check', { help: 'Pelawat tidak nampak dokumen ini (cth. salinan IC, resit bayaran).' }], {}));
+    if (IS_OWNER) box.appendChild(fieldWithValue(['private', 'Admin sahaja', 'check', { help: 'Hanya superadmin nampak dokumen ini (cth. salinan IC, resit bayaran).' }], {}));
     var foot = clear($('dlgFoot'));
     foot.appendChild(el('span', { class: 'sp' }));
     foot.appendChild(el('button', { type: 'button', class: 'btn ghost', 'data-close': '1', text: 'Batal' }));
@@ -190,7 +191,7 @@
     var submitBtn = dlg.querySelector('.df button[type=submit]');
     submitBtn.textContent = 'Memuat naik…';
     try {
-      var unlocked = (await Jom.api({ action: 'unlock' })).unlocked;   // asks for the key if this browser has none
+      var unlocked = (await Jom.api({ action: 'unlock', t: SLUG })).unlocked;   // asks for the key if this browser has none
       var res = await fetch(BASE + 'data.php?upload=1&t=' + encodeURIComponent(SLUG), {
         method: 'POST', body: f, credentials: 'same-origin',
         headers: {
@@ -198,7 +199,7 @@
           'X-File-Name': encodeURIComponent(f.name),
           'X-Doc-Title': encodeURIComponent(get('title').value.trim()),
           'X-Doc-Note': encodeURIComponent(get('note').value.trim()),
-          'X-Doc-Private': get('private').checked ? '1' : '0'
+          'X-Doc-Private': get('private') && get('private').checked ? '1' : '0'
         }
       });
       var d;
@@ -549,13 +550,13 @@
     ]; } },
     members: { title: 'Ahli', fields: function () { return [
       ['name', 'Nama', 'text', { req: true, max: 80 }],
-      [['phone', 'Telefon', 'tel', { max: 30, help: 'Hanya orang dalam senarai trip dapat melihatnya.' }], ['role', 'Peranan', 'text', { max: 40, ph: 'cth. Ketua, Pemandu, Paramedik', list: ['Ketua', 'Penolong ketua', 'Pemandu', 'Paramedik', 'Bendahari', 'Tukang masak', 'Jurugambar', 'Penyapu (sweeper)'] }]],
+      [IS_OWNER ? ['phone', 'Telefon', 'tel', { max: 30, help: 'Hanya superadmin nampak.' }] : null, ['role', 'Peranan', 'text', { max: 40, ph: 'cth. Ketua, Pemandu, Paramedik', list: ['Ketua', 'Penolong ketua', 'Pemandu', 'Paramedik', 'Bendahari', 'Tukang masak', 'Jurugambar', 'Penyapu (sweeper)'] }]],
       [['status', 'Status', 'select', { opts: [['going', 'Pergi'], ['maybe', 'Mungkin'], ['out', 'Tidak pergi']] }], ['car', 'Kenderaan', 'select', { opts: [['', 'Belum ditetapkan']].concat((TRIP.cars || []).map(function (c) { return [c.id, c.name]; })) }]],
       ['ride', 'Catatan tempat duduk', 'text', { max: 60, ph: 'cth. Depan, Kerusi bayi' }],
-      [['dob', 'Tarikh lahir', 'date', { maxToday: true, help: 'Untuk menyemak umur. Hanya admin nampak.' }], ['oku_note', 'Keperluan OKU', 'text', { max: 80, ph: 'cth. Kerusi roda, Penglihatan' }]],
-      ['oku', 'OKU (orang kurang upaya)', 'check', { help: 'Hanya admin nampak.' }],
-      TRIP.hide_paid ? null : ['paid', 'Sudah bayar', 'check'],
-      ['note', 'Catatan', 'textarea', { max: 300, help: 'cth. alahan, tiba lewat. Hanya orang dalam senarai trip dapat melihatnya.' }]
+      IS_OWNER ? [['dob', 'Tarikh lahir', 'date', { maxToday: true, help: 'Untuk menyemak umur. Hanya superadmin nampak.' }], ['oku_note', 'Keperluan OKU', 'text', { max: 80, ph: 'cth. Kerusi roda, Penglihatan' }]] : null,
+      IS_OWNER ? ['oku', 'OKU (orang kurang upaya)', 'check', { help: 'Hanya superadmin nampak.' }] : null,
+      IS_OWNER && !TRIP.hide_paid ? ['paid', 'Sudah bayar', 'check'] : null,
+      IS_OWNER ? ['note', 'Catatan', 'textarea', { max: 300, help: 'cth. alahan, tiba lewat. Hanya superadmin nampak.' }] : null
     ]; } },
     cars: { title: 'Kenderaan', fields: function () { return [
       ['name', 'Nama kenderaan', 'text', { req: true, max: 60, ph: 'cth. Kereta 1 (Myvi putih), Van sewa' }],
@@ -574,7 +575,7 @@
     docs: { title: 'Dokumen', fields: function () { return [
       ['title', 'Tajuk', 'text', { req: true, max: 120 }],
       ['note', 'Catatan', 'text', { max: 300 }],
-      ['private', 'Admin sahaja', 'check', { help: 'Pelawat tidak nampak dokumen ini.' }]
+      IS_OWNER ? ['private', 'Admin sahaja', 'check', { help: 'Hanya superadmin nampak dokumen ini.' }] : null
     ]; } },
     budget: { title: 'Kos', fields: function () { return [
       ['item', 'Perkara', 'text', { req: true, max: 80, ph: 'cth. Sewa van, Yuran masuk taman' }],
@@ -628,11 +629,16 @@
     showErr('');
     var box = clear($('dlgFields'));
     spec.fields().filter(Boolean).forEach(function (def) {
-      if (Array.isArray(def[0])) box.appendChild(el('div', { class: 'row2' }, def.map(function (d) { return fieldWithValue(d, data); })));
+      if (Array.isArray(def[0]) || def[0] === null) {
+        // A row of two fields; one may be left out (null) for trip admins.
+        var parts = def.filter(Boolean);
+        if (parts.length === 1) box.appendChild(fieldWithValue(parts[0], data));
+        else box.appendChild(el('div', { class: 'row2' }, parts.map(function (d) { return fieldWithValue(d, data); })));
+      }
       else box.appendChild(fieldWithValue(def, data));
     });
     var foot = clear($('dlgFoot'));
-    if (item && kind !== 'trip') {
+    if (item && kind !== 'trip' && IS_OWNER) {
       var del = el('button', { type: 'button', class: 'btn danger', text: 'Padam' });
       del.addEventListener('click', function () {
         if (!del.classList.contains('armed')) { del.classList.add('armed'); del.textContent = 'Klik sekali lagi untuk padam'; return; }
@@ -694,10 +700,42 @@
     var box = clear($('dlgFields'));
     var vis = { private: 'Peribadi: perlu kunci untuk melihat.', unlisted: 'Sesiapa dengan pautan boleh melihat. Tidak disenaraikan di halaman utama.', public: 'Awam: disenaraikan di halaman utama, sesiapa boleh melihat.' };
     box.appendChild(el('p', { style: 'margin:0 0 6px' }, [el('b', { text: 'Keterlihatan: ' }), vis[TRIP.visibility]]));
-    box.appendChild(el('p', { class: 'hint', text: 'Ubah melalui “Sunting maklumat”. Nombor telefon, status bayaran dan catatan ahli hanya dipaparkan kepada admin.' }));
+    box.appendChild(el('p', { class: 'hint', text: 'Ubah melalui “Sunting maklumat”. Nombor telefon, umur, OKU, status bayaran dan catatan ahli hanya dipaparkan kepada superadmin.' }));
     var link = location.origin + BASE + SLUG;
     var linkIn = el('input', { type: 'text', readonly: true, value: link, 'aria-label': 'Pautan trip' });
     box.appendChild(el('div', { class: 'inline-form', style: 'margin-bottom:20px' }, [linkIn, el('button', { type: 'button', class: 'btn ghost', text: 'Salin pautan', onclick: async function () { Jom.toast(await Jom.copyText(link) ? 'Pautan disalin.' : 'Gagal menyalin.', false); } })]));
+
+    // Trip admins: add and change on this trip only (no deleting, settings or private member details).
+    box.appendChild(el('h3', { style: 'margin:6px 0 4px', text: 'Admin trip' }));
+    box.appendChild(el('p', { class: 'hint', style: 'margin:0 0 10px', text: 'Boleh menambah dan mengemas kini trip ini sahaja. Tidak boleh memadam, mengubah tetapan, atau melihat telefon, umur dan OKU ahli.' }));
+    var admins = TRIP.admins || [];
+    if (!KNOWN) box.appendChild(el('p', { class: 'hint', text: 'Simpan sesuatu dengan kunci superadmin dahulu untuk mengurus admin trip.' }));
+    else if (admins.length) box.appendChild(el('ul', { class: 'admins' }, admins.map(function (a) {
+      var url = location.origin + BASE + SLUG + '?' + a.name;
+      return el('li', null, [
+        el('b', { text: a.name }),
+        el('code', { text: SLUG + '?' + a.name }),
+        el('button', { type: 'button', class: 'btn ghost', text: 'Salin pautan', onclick: async function () { Jom.toast(await Jom.copyText(url) ? 'Pautan ' + a.name + ' disalin.' : 'Gagal menyalin.', false); } }),
+        el('button', { type: 'button', class: 'btn danger', text: 'Buang', onclick: async function () {
+          if (!this.classList.contains('armed')) { this.classList.add('armed'); this.textContent = 'Pasti?'; return; }
+          try { apply(await Jom.api({ action: 'admin_remove', t: SLUG, name: a.name })); openAccess(); Jom.toast(a.name + ' dibuang.'); } catch (e) { showErr(e.message); }
+        } })
+      ]);
+    })));
+    if (KNOWN) {
+      var an = el('input', { type: 'text', placeholder: 'cth. zafri', maxlength: 20, autocapitalize: 'none', spellcheck: 'false', 'aria-label': 'Nama admin' });
+      var ak = el('input', { type: 'text', placeholder: 'Kunci untuk admin ini', maxlength: 60, autocomplete: 'off', 'aria-label': 'Kunci admin' });
+      var addBtn = el('button', { type: 'button', class: 'btn', text: 'Tambah admin', onclick: async function () {
+        try {
+          apply(await Jom.api({ action: 'admin_add', t: SLUG, name: an.value, admin_key: ak.value }));
+          var name = an.value.trim().toLowerCase();
+          openAccess();
+          Jom.toast('Admin ' + name + ' ditambah. Beri pautan dan kuncinya kepada ' + name + '.');
+        } catch (e) { showErr(e.message); }
+      } });
+      box.appendChild(el('div', { class: 'inline-form', style: 'margin-bottom:6px' }, [an, ak, addBtn]));
+      box.appendChild(el('p', { class: 'hint', style: 'margin:0', text: 'Nama yang sudah ada akan mendapat kunci baharu.' }));
+    }
 
     // Danger zone
     var conf = el('input', { type: 'text', placeholder: TRIP.title, 'aria-label': 'Taip nama trip untuk memadam' });

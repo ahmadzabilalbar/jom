@@ -1,7 +1,7 @@
 <?php
 // Home: your trips (owned or shared with you) and public trips.
 $user = auth_user();
-$admin = $user || isset($_GET['admin']);   // ?admin shows the create form; saving asks for the key
+$admin = $user || admin_link();   // ?zabil shows the create form; saving asks for the key
 [$mine, $public] = trips_for($user);
 $cfg = app_config();
 $today = date('Y-m-d');

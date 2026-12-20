@@ -7,9 +7,13 @@ and Upstash Redis on Vercel.
 ## Features
 - **Trips** created from the site. Each trip has its own page: `/<year>/<name>`, e.g. `/2026/jalan-jalan-putrajaya`
   (a second trip with the same name that year gets `-2`). Old `/?t=<name>-8aab` links redirect there.
-- **Admin like uumit-csr.** No accounts. Everyone views. Add `?admin` to a link to show the edit buttons;
+- **Admin like uumit-csr.** No accounts. Everyone views. Add `?zabil` to a link to show the edit buttons (`ADMIN_PARAM` in `app/auth.php`);
   the first save asks for the key (`~~`, or `JOM_UPDATE_KEY` on Vercel). The browser then remembers it for 30 days
   ("Log keluar" in the top bar forgets it).
+- **Trip admins.** The superadmin (`?zabil` + main key) can add admins to one trip under *Pautan*, e.g. `zafri`
+  with their own key. They open the trip with `?zafri` and can add and change things on that trip only:
+  no deleting, no visibility/section settings, no other admins, and no phone, age, OKU, payment or member notes.
+  Giving a name a new key, or removing it, signs that admin out.
 - **Visibility** per trip (set in *Sunting maklumat*):
   - *Peribadi* (default): needs the key to view.
   - *Sesiapa dengan pautan*: anyone with the link, not listed on the home page.
@@ -41,7 +45,7 @@ Open http://localhost/jom/ — data is written to `data/` (blocked from the web 
    | `JOM_UPDATE_KEY` | optional | Key for changes. Default `~~`. |
    | `JOM_SECRET` | optional | Random string that signs the admin cookie. Generated and kept in Redis if missing. |
    | `JOM_SITE_NAME`, `JOM_TAGLINE`, `JOM_CURRENCY`, `JOM_TZ` | optional | Branding, default currency (RM), time zone. |
-5. Deploy, open `/?admin`, create a trip and enter the key when asked.
+5. Deploy, open `/?zabil`, create a trip and enter the key when asked.
 
 ## Files
 - `app/` — PHP: `store.php` (files/Redis), `files.php` (documents: data/files or Vercel Blob), `auth.php` (accounts, signed cookie), `trips.php` (model, permissions),

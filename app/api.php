@@ -23,7 +23,7 @@ function serve_doc(): void
     $role = $trip ? trip_role($trip, auth_user()) : null;
     $doc = null;
     foreach ($trip && can_view($trip, $role) ? $trip['docs'] ?? [] : [] as $d) {
-        if ($d['id'] === (string)$_GET['doc'] && ($role !== null || empty($d['private']))) {
+        if ($d['id'] === (string)$_GET['doc'] && ($role === 'owner' || empty($d['private']))) {
             $doc = $d;
         }
     }
@@ -62,14 +62,14 @@ function upload_doc(?array $user): void
     if ($origin !== '' && parse_url($origin, PHP_URL_HOST) !== parse_url('//' . ($_SERVER['HTTP_HOST'] ?? ''), PHP_URL_HOST)) {
         fail(403, 'Asal permintaan tidak sah.');
     }
-    if (!$user) {
-        reply(401, ['ok' => false, 'error' => 'Perlukan kunci.', 'need_key' => true]);
-    }
     $slug = (string)($_GET['t'] ?? '');
     $trip = trip_get($slug);
     $role = $trip ? trip_role($trip, $user) : null;
-    if (!$trip || !can_edit($role)) {
+    if (!$trip) {
         fail(404, 'Trip tidak dijumpai.');
+    }
+    if (!can_edit($role)) {
+        reply(401, ['ok' => false, 'error' => 'Perlukan kunci.', 'need_key' => true]);
     }
     $name = trim(preg_replace('/[\x00-\x1f\/\\\\]+/', ' ', rawurldecode((string)$_SERVER['HTTP_X_FILE_NAME'])));
     $name = mb_substr($name, -120);
@@ -88,7 +88,7 @@ function upload_doc(?array $user): void
     [$meta, $err] = clean_record(COLLS['docs'], [], [
         'title' => $title !== '' ? $title : pathinfo($name, PATHINFO_FILENAME),
         'note' => rawurldecode((string)($_SERVER['HTTP_X_DOC_NOTE'] ?? '')),
-        'private' => ($_SERVER['HTTP_X_DOC_PRIVATE'] ?? '') === '1',
+        'private' => $role === 'owner' && ($_SERVER['HTTP_X_DOC_PRIVATE'] ?? '') === '1',
     ]);
     if ($err) {
         fail(400, $err);
@@ -150,8 +150,24 @@ $action = (string)($in['action'] ?? '');
 
 try {
     // ---- Key (uumit-csr style) ----------------------------------------
-    // Any request may carry "key". A correct key marks this browser as admin (signed cookie).
-    if (!$user && isset($in['key'])) {
+    // Any request may carry "key". A correct key marks this browser as superadmin (signed cookie);
+    // with "as" (a trip admin's name) and "t", as that trip's admin instead.
+    $as = (string)($in['as'] ?? '');
+    if (!$user && isset($in['key']) && $as !== '') {
+        if (($wait = rate_blocked()) > 0) {
+            fail(429, 'Terlalu banyak cubaan. Cuba lagi dalam ' . ceil($wait / 60) . ' minit.');
+        }
+        $kt = trip_get((string)($in['t'] ?? ''));
+        $ka = $kt ? trip_admin_find($kt, $as) : null;
+        if (!$ka || !trip_admin_key_ok($ka, (string)$in['key'])) {
+            rate_fail();
+            audit_log('key_fail', ['as' => $as]);
+            fail(403, 'Kunci salah');
+        }
+        rate_reset();
+        trip_admin_login($kt, $ka);
+        audit_log('key_ok', ['trip' => $kt['slug'], 'as' => $as]);
+    } elseif (!$user && isset($in['key'])) {
         if (($wait = rate_blocked()) > 0) {
             fail(429, 'Terlalu banyak cubaan. Cuba lagi dalam ' . ceil($wait / 60) . ' minit.');
         }
@@ -166,17 +182,18 @@ try {
         audit_log('key_ok');
     }
     if ($action === 'unlock') {
-        reply($user ? 200 : 401, $user ? ['ok' => true] : ['ok' => false, 'error' => 'Perlukan kunci.', 'need_key' => true]);
+        $ut = $user ? null : trip_get((string)($in['t'] ?? ''));
+        $ok = $user || ($ut && trip_admin_of($ut));
+        reply($ok ? 200 : 401, $ok ? ['ok' => true] : ['ok' => false, 'error' => 'Perlukan kunci.', 'need_key' => true]);
     }
     if ($action === 'logout') {
         auth_logout();
         reply(200, ['ok' => true]);
     }
-    if (!$user && $action !== 'join') {
-        reply(401, ['ok' => false, 'error' => 'Perlukan kunci.', 'need_key' => true]);
-    }
-
     if ($action === 'create') {
+        if (!$user) {
+            reply(401, ['ok' => false, 'error' => 'Perlukan kunci.', 'need_key' => true]);
+        }
         try {
             $trip = trip_create((string)($in['title'] ?? ''), $user);
         } catch (InvalidArgumentException $e) {
@@ -192,6 +209,9 @@ try {
     $role = $trip ? trip_role($trip, $user) : null;
     if (!$trip || !can_view($trip, $role)) {
         fail(404, 'Trip tidak dijumpai.');
+    }
+    if ($role === null && $action !== 'join') {
+        reply(401, ['ok' => false, 'error' => 'Perlukan kunci.', 'need_key' => true]);
     }
 
     // Visitors add themselves to a trip whose owner allowed it.
@@ -232,6 +252,47 @@ try {
 
     if (!can_edit($role)) {
         fail(403, 'Anda boleh melihat trip ini tetapi tidak boleh mengubahnya.');
+    }
+    // Trip admins add and change; deleting, settings and private member details are for the superadmin.
+    if ($role !== 'owner') {
+        if (in_array($action, ['remove', 'delete', 'admin_add', 'admin_remove'], true)) {
+            fail(403, 'Hanya superadmin boleh memadam atau mengubah tetapan ini.');
+        }
+        if (is_array($in['fields'] ?? null)) {
+            $in['fields'] = array_diff_key($in['fields'], array_flip(OWNER_FIELDS));
+        }
+        if (is_array($in['data'] ?? null)) {
+            $hidden = ($in['coll'] ?? '') === 'members' ? PRIVATE_MEMBER_FIELDS : (($in['coll'] ?? '') === 'docs' ? ['private'] : []);
+            $in['data'] = array_diff_key($in['data'], array_flip($hidden));
+        }
+    }
+
+    if ($action === 'admin_add' || $action === 'admin_remove') {
+        $name = strtolower(trim((string)($in['name'] ?? '')));
+        $err = null;
+        if ($action === 'admin_add') {
+            $key = trim((string)($in['admin_key'] ?? ''));
+            if (!trip_admin_name_ok($name)) {
+                fail(400, 'Nama admin: huruf kecil dan nombor sahaja, 2–20 aksara, bermula dengan huruf (cth. zafri).');
+            }
+            if (mb_strlen($key) < 4) {
+                fail(400, 'Kunci admin sekurang-kurangnya 4 aksara.');
+            }
+            if (key_ok($key)) {
+                fail(400, 'Guna kunci yang berbeza daripada kunci superadmin.');
+            }
+        }
+        $trip = store_update(trip_key($slug), function ($t) use ($action, $name, &$key) {
+            $list = array_values(array_filter($t['admins'] ?? [], fn($a) => $a['name'] !== $name));
+            if ($action === 'admin_add') {
+                // Adding a name that exists gives that admin a new key (and signs them out).
+                $list[] = ['name' => $name, 'key_hash' => password_hash(mb_strtolower($key), PASSWORD_DEFAULT), 'added' => date('c')];
+            }
+            $t['admins'] = $list;
+            return $t;
+        });
+        audit_log($action, ['trip' => $slug, 'name' => $name]);
+        reply(200, ['ok' => true, 'role' => $role, 'trip' => trip_view($trip, $role)]);
     }
 
     if ($action === 'update') {

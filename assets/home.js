@@ -18,7 +18,8 @@ if (kf) kf.addEventListener('submit', async function (ev) {
   var btn = kf.querySelector('button');
   btn.disabled = true;
   try {
-    await Jom.api({ action: 'unlock', key: kf.elements.key.value }, { noPrompt: true });
+    var who = window.KEY_FOR && KEY_FOR.as ? { t: KEY_FOR.t, as: KEY_FOR.as } : {};
+    await Jom.api(Object.assign({ action: 'unlock', key: kf.elements.key.value }, who), { noPrompt: true });
     location.reload();
   } catch (e) {
     Jom.toast(e.message, true);

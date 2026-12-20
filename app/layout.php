@@ -45,8 +45,8 @@ function page_start(string $title, string $bodyClass = '', array $nav = []): voi
 <a href="<?= e($href) ?>"><?= e($label) ?></a>
 <?php endforeach; ?>
 <span class="sp"></span>
-<?php if ($user): ?>
-<span class="who">Admin</span>
+<?php if ($user || preg_grep('/^jom_ta_/', array_keys($_COOKIE))): ?>
+<span class="who"><?= $user ? 'Superadmin' : 'Admin trip' ?></span>
 <button type="button" class="lnk" id="logoutBtn" title="Lupakan kunci pada pelayar ini">Log keluar</button>
 <?php endif; ?>
 </div>

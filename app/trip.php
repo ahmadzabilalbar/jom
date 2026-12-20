@@ -3,6 +3,17 @@
 $user = auth_user();
 $trip = trip_get($slug);
 $role = $trip ? trip_role($trip, $user) : null;
+// Opened with ?<name> of one of this trip's admins (e.g. ?zafri): edit buttons, saving asks for that admin's key.
+$as = '';
+foreach ($trip['admins'] ?? [] as $a) {
+    if (isset($_GET[$a['name']])) {
+        $as = $a['name'];
+    }
+}
+if (!$user && $as === '' && $role === 'editor') {
+    $as = (string)trip_admin_of($trip);
+}
+$owner = $user || admin_link();
 
 if (!$trip) {
     http_response_code(404);
@@ -29,6 +40,7 @@ if (!can_view($trip, $role)) {
 <button class="btn" type="submit">Buka</button>
 </form>
 </section></main>
+<script>var KEY_FOR = <?= js(['t' => $trip['slug'], 'as' => $as]) ?>;</script>
 <?php
     page_end(['assets/home.js']);
     exit;
@@ -36,8 +48,8 @@ if (!can_view($trip, $role)) {
 
 $view = trip_view($trip, $role);
 $nav = [['Maklumat', '#overview'], ['Dokumen', '#docs'], ['Tentatif', '#plan'], ['Ahli', '#members'], ['Kenderaan', '#cars'], ['Barang', '#gear'], ['Bajet', '#budget']];
-// ?admin shows the edit buttons; the first save asks for the key (like uumit-csr).
-$classes = (($user || isset($_GET['admin'])) ? 'can-edit is-owner ' : '') . 'theme-' . trip_type($trip);
+// ?zabil (superadmin) or ?<trip admin> shows the edit buttons; the first save asks for the key (like uumit-csr).
+$classes = ($owner ? 'can-edit is-owner ' : ($as !== '' ? 'can-edit ' : '')) . 'theme-' . trip_type($trip);
 page_start($trip['title'] . ' · ' . app_config()['site_name'], $classes, $nav);
 ?>
 <header class="hero" id="hero">
@@ -131,6 +143,8 @@ page_start($trip['title'] . ' · ' . app_config()['site_name'], $classes, $nav);
 var TRIP = <?= js($view) ?>;
 var ROLE = <?= js($role) ?>;
 var TYPES = <?= js(TRIP_TYPES) ?>;
-var ADMIN_MODE = <?= js($user || isset($_GET['admin'])) ?>;
+var ADMIN_MODE = <?= js($owner || $as !== '') ?>;
+var OWNER_MODE = <?= js($owner) ?>;
+var ADMIN_AS = <?= js($owner ? '' : $as) ?>;
 </script>
 <?php page_end(['assets/trip.js']); ?>

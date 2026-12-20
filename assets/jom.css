@@ -129,6 +129,9 @@ tr.is-out .nm{text-decoration:line-through;text-decoration-color:rgba(0,0,0,.25)
 .checks .txt{min-width:0;overflow-wrap:anywhere}
 .checks li.done .item{text-decoration:line-through;color:var(--muted)}
 .checks .q{color:var(--muted);font-variant-numeric:tabular-nums}
+.admins{list-style:none;margin:0 0 12px;padding:0}
+.admins li{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:8px 0;border-top:1px solid var(--line)}
+.admins code{flex:1;min-width:0;color:var(--muted);font-size:.85rem;overflow-wrap:anywhere}
 /* Carpool */
 .cars{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
 .car{display:flex;flex-direction:column;gap:2px;padding:14px 16px;border:1px solid var(--line);border-left:4px solid var(--ok);border-radius:8px;background:var(--soft)}

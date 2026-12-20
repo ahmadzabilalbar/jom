@@ -5,7 +5,9 @@
 //   visibility 'public'   - listed on the home page, anyone can view
 //   visibility 'unlisted' - anyone with the link can view, not listed
 //   visibility 'private'  - only the admin (a browser that has entered the key)
-//   admin - everything. Everyone else only reads.
+//   superadmin (?zabil + main key) - everything.
+//   trip admin ('editor', ?<name> + their own key) - adds and changes things on that one trip (auth.php).
+//   Everyone else only reads.
 // Visitors never see phone numbers, payment status or member notes.
 
 require_once __DIR__ . '/auth.php';
@@ -75,11 +77,14 @@ function trip_type(array $t): string
     return isset(TRIP_TYPES[$t['type'] ?? '']) ? $t['type'] : 'camping';
 }
 
-/** 'owner' for the admin, otherwise null (read only). */
+/** 'owner' for the superadmin, 'editor' for this trip's own admin, otherwise null (read only). */
 function trip_role(array $trip, ?array $user): ?string
 {
-    return $user ? 'owner' : null;
+    return $user ? 'owner' : (trip_admin_of($trip) ? 'editor' : null);
 }
+
+// Trip fields only the superadmin may change.
+const OWNER_FIELDS = ['visibility', 'joinable', 'hide_docs', 'hide_plan', 'hide_members', 'hide_cars', 'hide_gear', 'hide_budget', 'hide_paid'];
 
 function can_view(array $trip, ?string $role): bool
 {
@@ -94,7 +99,7 @@ function can_edit(?string $role): bool
 /** The trip as this visitor may see it. */
 function trip_view(array $trip, ?string $role): array
 {
-    if ($role === null) {
+    if ($role !== 'owner') {
         foreach ($trip['members'] ?? [] as $i => $m) {
             foreach (PRIVATE_MEMBER_FIELDS as $f) {
                 unset($trip['members'][$i][$f]);
@@ -104,13 +109,19 @@ function trip_view(array $trip, ?string $role): array
     // Documents marked private are for the admin only; nobody needs the storage reference.
     $docs = [];
     foreach ($trip['docs'] ?? [] as $d) {
-        if ($role === null && !empty($d['private'])) {
+        if ($role !== 'owner' && !empty($d['private'])) {
             continue;
         }
         unset($d['ref']);
         $docs[] = $d;
     }
     $trip['docs'] = $docs;
+    // The superadmin sees who the trip admins are; nobody sees their key hashes.
+    if ($role === 'owner') {
+        $trip['admins'] = array_map(fn($a) => ['name' => $a['name'], 'added' => $a['added'] ?? ''], $trip['admins'] ?? []);
+    } else {
+        unset($trip['admins']);
+    }
     unset($trip['access'], $trip['owner']);
     return $trip;
 }
@@ -337,7 +348,7 @@ function trip_sort_key(array $t, string $today): array
 function ms_date(int $ts, string $parts = 'my'): string
 {
     $bulan = ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogo', 'Sep', 'Okt', 'Nov', 'Dis'];
-    $hari = ['Ahd', 'Isn', 'Sel', 'Rab', 'Kha', 'Jum', 'Sab'];
+    $hari = ['Ahad', 'Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu'];
     $out = date('j', $ts);
     if (str_contains($parts, 'm')) {
         $out .= ' ' . $bulan[(int)date('n', $ts) - 1];
@@ -357,12 +368,7 @@ function date_range_label(string $start, string $end): string
     if ($end === '' || $end === $start) {
         return ms_date($s, 'dmy');
     }
+    // With day names: "Khamis, 7 Jan – Jumaat, 8 Jan 2027".
     $e = strtotime($end);
-    if (date('Y-m', $s) === date('Y-m', $e)) {
-        return date('j', $s) . '–' . ms_date($e, 'my');
-    }
-    if (date('Y', $s) === date('Y', $e)) {
-        return ms_date($s, 'm') . ' – ' . ms_date($e, 'my');
-    }
-    return ms_date($s, 'my') . ' – ' . ms_date($e, 'my');
+    return ms_date($s, date('Y', $s) === date('Y', $e) ? 'dm' : 'dmy') . ' – ' . ms_date($e, 'dmy');
 }
