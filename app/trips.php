@@ -1,14 +1,12 @@
 <?php
 // Trips. Each trip is one document "trip:<slug>"; "trips" is a small index for the home page.
 //
-// Who can do what:
+// Who can do what (uumit-csr style, no accounts):
 //   visibility 'public'   - listed on the home page, anyone can view
 //   visibility 'unlisted' - anyone with the link can view, not listed
-//   visibility 'private'  - only signed-in people on the trip's access list (and the owner) can view
-//   owner / admin  - everything, incl. visibility, access list and deleting the trip
-//   editor         - edit details, tentative, members, bring list, budget
-//   viewer         - view a private trip (and see phone numbers / payment status)
-// Anonymous visitors never see phone numbers, payment status or member notes.
+//   visibility 'private'  - only the admin (a browser that has entered the key)
+//   admin - everything. Everyone else only reads.
+// Visitors never see phone numbers, payment status or member notes.
 
 require_once __DIR__ . '/auth.php';
 
@@ -41,7 +39,6 @@ const FIELD_LABELS = [
     'ride' => 'kenderaan', 'note' => 'catatan', 'notes' => 'catatan', 'summary' => 'tentang trip', 'tagline' => 'penerangan ringkas',
 ];
 const VISIBILITY_LABEL = ['public' => 'Awam', 'unlisted' => 'Sesiapa dengan pautan', 'private' => 'Peribadi'];
-const OWNER_ONLY_FIELDS = ['visibility'];
 const PRIVATE_MEMBER_FIELDS = ['phone', 'paid', 'note'];
 
 function trip_key(string $slug): string
@@ -58,16 +55,10 @@ function trip_get(string $slug): ?array
     return $t ? $t : null;
 }
 
-/** owner | editor | viewer | null. Admins count as owner. */
+/** 'owner' for the admin, otherwise null (read only). */
 function trip_role(array $trip, ?array $user): ?string
 {
-    if (!$user) {
-        return null;
-    }
-    if ($user['admin'] || ($trip['owner'] ?? '') === $user['username']) {
-        return 'owner';
-    }
-    return $trip['access'][$user['username']] ?? null;
+    return $user ? 'owner' : null;
 }
 
 function can_view(array $trip, ?string $role): bool
@@ -90,17 +81,7 @@ function trip_view(array $trip, ?string $role): array
             }
         }
     }
-    if ($role !== 'owner') {
-        unset($trip['access']);
-    } else {
-        // Names next to usernames, for the access list.
-        $users = users_all();
-        $trip['access_names'] = [];
-        foreach (array_keys($trip['access'] ?? []) as $u) {
-            $trip['access_names'][$u] = $users[$u]['name'] ?? $u;
-        }
-    }
-    $trip['owner_name'] = users_all()[$trip['owner'] ?? '']['name'] ?? ($trip['owner'] ?? '');
+    unset($trip['access'], $trip['owner']);
     return $trip;
 }
 
@@ -187,8 +168,6 @@ function index_put(array $trip): void
             'start' => $trip['start'] ?? '',
             'end' => $trip['end'] ?? '',
             'visibility' => $trip['visibility'],
-            'owner' => $trip['owner'],
-            'access' => array_keys($trip['access'] ?? []),
             'going' => count(array_filter($trip['members'] ?? [], fn($m) => ($m['status'] ?? '') === 'going')),
             'updated' => $trip['updated'] ?? '',
         ];
@@ -222,8 +201,6 @@ function trip_create(string $title, array $user): array
         'currency' => app_config()['currency'],
         'visibility' => 'private',
         'joinable' => false,
-        'owner' => $user['username'],
-        'access' => [],
         'plan' => [], 'members' => [], 'gear' => [], 'budget' => [],
         'created' => date('c'),
         'updated' => date('c'),
@@ -233,14 +210,13 @@ function trip_create(string $title, array $user): array
     return $trip;
 }
 
-/** Trips for the home page: [mine/shared, public]. */
+/** Trips for the home page: [all (admin), public]. */
 function trips_for(?array $user): array
 {
     $mine = $public = [];
     foreach (store_get('trips') as $slug => $t) {
         $t['slug'] = $slug;
-        $isMine = $user && ($user['admin'] || $t['owner'] === $user['username'] || in_array($user['username'], $t['access'] ?? [], true));
-        if ($isMine) {
+        if ($user) {
             $mine[] = $t;
         } elseif ($t['visibility'] === 'public') {
             $public[] = $t;

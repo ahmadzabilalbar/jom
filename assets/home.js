@@ -11,3 +11,17 @@ if (cf) cf.addEventListener('submit', async function (ev) {
     btn.disabled = false;
   }
 });
+
+var kf = document.getElementById('keyForm');
+if (kf) kf.addEventListener('submit', async function (ev) {
+  ev.preventDefault();
+  var btn = kf.querySelector('button');
+  btn.disabled = true;
+  try {
+    await Jom.api({ action: 'unlock', key: kf.elements.key.value }, { noPrompt: true });
+    location.reload();
+  } catch (e) {
+    Jom.toast(e.message, true);
+    btn.disabled = false;
+  }
+});

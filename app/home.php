@@ -1,6 +1,7 @@
 <?php
 // Home: your trips (owned or shared with you) and public trips.
 $user = auth_user();
+$admin = $user || isset($_GET['admin']);   // ?admin shows the create form; saving asks for the key
 [$mine, $public] = trips_for($user);
 $cfg = app_config();
 $today = date('Y-m-d');
@@ -36,7 +37,7 @@ page_start($cfg['site_name'] . ' · Perancang trip');
 </header>
 <div class="ridge" aria-hidden="true"></div>
 <main>
-<?php if ($user && $user['admin']): ?>
+<?php if ($admin): ?>
 <section id="newTrip">
 <div class="head"><h2>Mula trip baharu</h2></div>
 <form id="createForm" class="inline-form">
@@ -46,15 +47,17 @@ page_start($cfg['site_name'] . ' · Perancang trip');
 <p class="hint" style="margin:10px 0 0">Trip baharu bermula sebagai peribadi. Tambah tarikh, tentatif, ahli dan senarai barang, kemudian pilih siapa boleh melihatnya.</p>
 </section>
 
-<div class="home-h"><h2>Trip anda</h2></div>
+<?php if ($user): ?>
+<div class="home-h"><h2>Semua trip</h2></div>
 <?php if ($mine): ?>
 <ul class="trips"><?php foreach ($mine as $t) trip_card($t, $today, true); ?></ul>
 <?php else: ?>
 <p class="empty" style="margin-bottom:30px">Belum ada trip. Cipta satu di atas.</p>
 <?php endif; ?>
 <?php endif; ?>
+<?php endif; ?>
 
-<?php if (!$user || !$user['admin']): ?>
+<?php if (!$user): ?>
 <div class="home-h"><h2>Trip</h2></div>
 <?php if ($public): ?>
 <ul class="trips"><?php foreach ($public as $t) trip_card($t, $today, false); ?></ul>

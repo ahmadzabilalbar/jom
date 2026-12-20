@@ -1,9 +1,9 @@
 // Trip page: draws every section from TRIP (sent by trip.php) and edits through data.php.
 (function () {
   var el = Jom.el;
-  var CAN_EDIT = ROLE === 'owner' || ROLE === 'editor';
-  var IS_OWNER = ROLE === 'owner';
-  var KNOWN = ROLE !== null;                 // on the trip's list: sees phones / payment
+  var CAN_EDIT = ADMIN_MODE;                // ?admin: edit buttons (saving asks for the key)
+  var IS_OWNER = ADMIN_MODE;
+  var KNOWN = ROLE !== null;                 // key entered: sees phones / payment
   var SLUG = TRIP.slug;
 
   // ---------- small helpers ----------
@@ -102,7 +102,6 @@
     if (!t.summary && !notes.length) {
       b.appendChild(el('p', { class: 'empty', text: CAN_EDIT ? 'Tambah tarikh, destinasi, tempat berkumpul dan catatan melalui “Sunting maklumat”.' : 'Belum ada maklumat.' }));
     }
-    b.appendChild(el('p', { class: 'hint', style: 'margin:16px 0 0' , text: 'Dianjurkan oleh ' + (t.owner_name || t.owner) + '.' }));
   }
 
   // ---------- tentative ----------
@@ -211,7 +210,7 @@
       return;
     }
     var f = el('form', { class: 'inline-form', style: 'margin:0 0 20px;padding:16px;background:var(--soft);border:1px solid var(--line);border-radius:8px' }, [
-      el('label', { class: 'f', style: 'margin:0' }, [el('span', { text: 'Nama anda' }), el('input', { type: 'text', name: 'name', maxlength: '80', required: true, value: ME ? ME.name : '' })]),
+      el('label', { class: 'f', style: 'margin:0' }, [el('span', { text: 'Nama anda' }), el('input', { type: 'text', name: 'name', maxlength: '80', required: true, value: '' })]),
       el('label', { class: 'f', style: 'margin:0' }, [el('span', { text: 'Telefon (pilihan)' }), el('input', { type: 'tel', name: 'phone', maxlength: '30', autocomplete: 'tel' })]),
       el('label', { class: 'f', style: 'margin:0;flex-basis:120px' }, [el('span', { text: 'Ikut serta?' }), el('select', { name: 'status' }, [el('option', { value: 'going', text: 'Pergi' }), el('option', { value: 'maybe', text: 'Mungkin' })])]),
       el('button', { class: 'btn', type: 'submit', text: 'Sertai trip' })
@@ -314,6 +313,8 @@
     document.querySelectorAll('.owner-only').forEach(function (x) { x.hidden = !IS_OWNER; });
   }
   function apply(r) {
+    // First correct key: reload so the page shows what only the admin sees (phones, payments).
+    if (r.unlocked && ROLE === null) { location.reload(); return; }
     if (r.trip) TRIP = r.trip;
     render();
   }
@@ -342,7 +343,7 @@
         [['cover', 'Pautan gambar muka depan', 'url', { help: 'Pilihan. Pautan ke gambar (https://…).' }], ['currency', 'Mata wang', 'text', { max: 6 }]]
       ];
       if (IS_OWNER) {
-        f.push(['visibility', 'Siapa boleh melihat trip ini', 'select', { opts: [['private', 'Peribadi: admin sahaja'], ['unlisted', 'Sesiapa dengan pautan (tidak disenaraikan)'], ['public', 'Awam: disenaraikan di halaman utama']] }]);
+        f.push(['visibility', 'Siapa boleh melihat trip ini', 'select', { opts: [['private', 'Peribadi: perlu kunci untuk melihat'], ['unlisted', 'Sesiapa dengan pautan (tidak disenaraikan)'], ['public', 'Awam: disenaraikan di halaman utama']] }]);
         f.push(['joinable', 'Benarkan pelawat menambah diri ke senarai ahli', 'check', { help: 'Memaparkan borang “Sertai trip” kepada sesiapa yang boleh melihat trip ini.' }]);
       }
       return f;
@@ -462,7 +463,7 @@
       dlg.close();
       Jom.toast(mode === 'remove' ? 'Dipadam.' : 'Disimpan.');
     } catch (e) {
-      showErr(e.message);
+      if (!e.cancelled) showErr(e.message);
     }
     btns.forEach(function (b) { b.disabled = false; });
   }
@@ -475,10 +476,10 @@
   // ---------- sharing (owner) ----------
   function openAccess() {
     current = { kind: 'access' };
-    $('dlgTitle').textContent = 'Perkongsian';
+    $('dlgTitle').textContent = 'Pautan';
     showErr('');
     var box = clear($('dlgFields'));
-    var vis = { private: 'Peribadi: hanya admin boleh melihat.', unlisted: 'Sesiapa dengan pautan boleh melihat. Tidak disenaraikan di halaman utama.', public: 'Awam: disenaraikan di halaman utama, sesiapa boleh melihat.' };
+    var vis = { private: 'Peribadi: perlu kunci untuk melihat.', unlisted: 'Sesiapa dengan pautan boleh melihat. Tidak disenaraikan di halaman utama.', public: 'Awam: disenaraikan di halaman utama, sesiapa boleh melihat.' };
     box.appendChild(el('p', { style: 'margin:0 0 6px' }, [el('b', { text: 'Keterlihatan: ' }), vis[TRIP.visibility]]));
     box.appendChild(el('p', { class: 'hint', text: 'Ubah melalui “Sunting maklumat”. Nombor telefon, status bayaran dan catatan ahli hanya dipaparkan kepada admin.' }));
     var link = location.origin + location.pathname + '?t=' + SLUG;

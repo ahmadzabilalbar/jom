@@ -4,27 +4,40 @@ $user = auth_user();
 $trip = trip_get($slug);
 $role = $trip ? trip_role($trip, $user) : null;
 
-if (!$trip || !can_view($trip, $role)) {
-    if ($trip && !$user) {
-        // Private trip: sign in first, then come back.
-        header('Location: login.php?next=' . rawurlencode($_SERVER['REQUEST_URI'] ?? ''));
-        exit;
-    }
+if (!$trip) {
     http_response_code(404);
     page_start('Trip tidak dijumpai');
     ?>
 <header class="hero"><div class="hero-in"><h1>Trip tidak dijumpai</h1>
-<p class="lede"><?= $user ? 'Trip ini mungkin telah dipadam.' : 'Semak pautan.' ?></p></div></header>
+<p class="lede">Semak pautan. Trip ini mungkin telah dipadam.</p></div></header>
 <div class="ridge" aria-hidden="true"></div>
 <main><a class="btn" href="./">Semua trip</a></main>
 <?php
     page_end();
     exit;
 }
+if (!can_view($trip, $role)) {
+    // Private trip: one box for the key.
+    page_start('Trip peribadi');
+    ?>
+<header class="hero"><div class="hero-in"><h1>Trip peribadi</h1>
+<p class="lede">Masukkan kunci untuk melihat trip ini.</p></div></header>
+<div class="ridge" aria-hidden="true"></div>
+<main><section style="max-width:440px;margin:0 auto">
+<form id="keyForm" class="inline-form">
+<label class="f" style="margin:0"><span>Kunci</span><input type="password" name="key" autocomplete="current-password" required autofocus></label>
+<button class="btn" type="submit">Buka</button>
+</form>
+</section></main>
+<?php
+    page_end(['assets/home.js']);
+    exit;
+}
 
 $view = trip_view($trip, $role);
 $nav = [['Maklumat', '#overview'], ['Tentatif', '#plan'], ['Ahli', '#members'], ['Barang', '#gear'], ['Bajet', '#budget']];
-$classes = trim((can_edit($role) ? 'can-edit ' : '') . ($role === 'owner' ? 'is-owner' : ''));
+// ?admin shows the edit buttons; the first save asks for the key (like uumit-csr).
+$classes = ($user || isset($_GET['admin'])) ? 'can-edit is-owner' : '';
 page_start($trip['title'] . ' · ' . app_config()['site_name'], $classes, $nav);
 ?>
 <header class="hero" id="hero">
@@ -43,7 +56,7 @@ page_start($trip['title'] . ' · ' . app_config()['site_name'], $classes, $nav);
 <div class="head"><h2>Maklumat</h2>
 <span class="tools">
 <button type="button" class="btn ghost ed" data-do="editTrip">Sunting maklumat</button>
-<button type="button" class="btn ghost ed owner-only" data-do="access">Perkongsian</button>
+<button type="button" class="btn ghost ed owner-only" data-do="access">Pautan</button>
 <button type="button" class="btn copy" data-copy="overview" title="Salin ringkasan trip untuk WhatsApp" aria-label="Salin ringkasan trip untuk WhatsApp"></button>
 </span></div>
 <div id="ovBody"></div>
@@ -98,6 +111,6 @@ page_start($trip['title'] . ' · ' . app_config()['site_name'], $classes, $nav);
 <script>
 var TRIP = <?= js($view) ?>;
 var ROLE = <?= js($role) ?>;
-var ME = <?= js($user ? ['username' => $user['username'], 'name' => $user['name']] : null) ?>;
+var ADMIN_MODE = <?= js($user || isset($_GET['admin'])) ?>;
 </script>
 <?php page_end(['assets/trip.js']); ?>

@@ -40,10 +40,8 @@ function page_start(string $title, string $bodyClass = '', array $nav = []): voi
 <?php endforeach; ?>
 <span class="sp"></span>
 <?php if ($user): ?>
-<a class="who" href="login.php" title="Akaun"><?= e($user['name']) ?></a>
-<button type="button" class="lnk" id="logoutBtn">Log keluar</button>
-<?php else: ?>
-<a href="login.php?next=<?= e(rawurlencode($_SERVER['REQUEST_URI'] ?? '')) ?>">Log masuk</a>
+<span class="who">Admin</span>
+<button type="button" class="lnk" id="logoutBtn" title="Lupakan kunci pada pelayar ini">Log keluar</button>
 <?php endif; ?>
 </div>
 </nav>

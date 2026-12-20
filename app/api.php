@@ -45,59 +45,34 @@ if (!is_array($in)) {
 $action = (string)($in['action'] ?? '');
 
 try {
-    // ---- Accounts -------------------------------------------------------
-    if ($action === 'login' || $action === 'register') {
+    // ---- Key (uumit-csr style) ----------------------------------------
+    // Any request may carry "key". A correct key marks this browser as admin (signed cookie).
+    if (!$user && isset($in['key'])) {
         if (($wait = rate_blocked()) > 0) {
             fail(429, 'Terlalu banyak cubaan. Cuba lagi dalam ' . ceil($wait / 60) . ' minit.');
         }
-        $username = strtolower(trim((string)($in['username'] ?? '')));
-        $password = (string)($in['password'] ?? '');
-        if ($action === 'register') {
-            // Only one account: the admin. Sign-up closes once it exists.
-            if (users_all()) {
-                fail(403, 'Pendaftaran ditutup. Hanya admin boleh log masuk.');
-            }
-            if ($err = auth_register($username, (string)($in['name'] ?? ''), $password)) {
-                fail(400, $err);
-            }
-            audit_log('register', ['username' => $username]);
-        } elseif (!auth_check($username, $password)) {
+        if (!key_ok((string)$in['key'])) {
             rate_fail();
-            audit_log('login_fail', ['username' => $username]);
-            fail(403, 'Nama pengguna atau kata laluan salah.');
+            audit_log('key_fail');
+            fail(403, 'Kunci salah');
         }
         rate_reset();
-        auth_login($username);
-        reply(200, ['ok' => true]);
+        auth_login();
+        $user = ['username' => 'admin', 'name' => 'Admin', 'admin' => true];
+        audit_log('key_ok');
+    }
+    if ($action === 'unlock') {
+        reply($user ? 200 : 401, $user ? ['ok' => true] : ['ok' => false, 'error' => 'Perlukan kunci.', 'need_key' => true]);
     }
     if ($action === 'logout') {
         auth_logout();
         reply(200, ['ok' => true]);
     }
-
     if (!$user && $action !== 'join') {
-        fail(401, 'Sila log masuk.');
-    }
-
-    if ($action === 'password') {
-        if (!auth_check($user['username'], (string)($in['current'] ?? ''))) {
-            rate_fail();
-            fail(403, 'Kata laluan semasa salah.');
-        }
-        $new = (string)($in['password'] ?? '');
-        if (strlen($new) < 8) {
-            fail(400, 'Kata laluan mestilah sekurang-kurangnya 8 aksara.');
-        }
-        auth_change_password($user['username'], $new);
-        auth_login($user['username']);
-        audit_log('password');
-        reply(200, ['ok' => true]);
+        reply(401, ['ok' => false, 'error' => 'Perlukan kunci.', 'need_key' => true]);
     }
 
     if ($action === 'create') {
-        if (!$user['admin']) {
-            fail(403, 'Hanya admin boleh mencipta trip.');
-        }
         try {
             $trip = trip_create((string)($in['title'] ?? ''), $user);
         } catch (InvalidArgumentException $e) {
@@ -157,9 +132,6 @@ try {
 
     if ($action === 'update') {
         $fields = is_array($in['fields'] ?? null) ? $in['fields'] : [];
-        if ($role !== 'owner') {
-            $fields = array_diff_key($fields, array_flip(OWNER_ONLY_FIELDS));
-        }
         $err = null;
         $trip = store_update(trip_key($slug), function ($t) use ($fields, &$err) {
             [$new, $err] = clean_record(TRIP_FIELDS, $t, $fields);
@@ -230,40 +202,14 @@ try {
             index_put($trip);
         }
         audit_log($action, ['trip' => $slug, 'coll' => $coll, 'id' => $id]);
-    } elseif ($action === 'access' || $action === 'delete') {
-        if ($role !== 'owner') {
-            fail(403, 'Hanya pemilik trip boleh berbuat demikian.');
+    } elseif ($action === 'delete') {
+        if (trim((string)($in['confirm'] ?? '')) !== $trip['title']) {
+            fail(400, 'Taip nama trip dengan tepat untuk memadamnya.');
         }
-        if ($action === 'delete') {
-            if (trim((string)($in['confirm'] ?? '')) !== $trip['title']) {
-                fail(400, 'Taip nama trip dengan tepat untuk memadamnya.');
-            }
-            with_lock(trip_key($slug), fn() => raw_del(trip_key($slug)));
-            index_remove($slug);
-            audit_log('delete', ['trip' => $slug, 'title' => $trip['title']]);
-            reply(200, ['ok' => true, 'deleted' => true]);
-        }
-        $who = strtolower(trim((string)($in['username'] ?? '')));
-        $newRole = (string)($in['role'] ?? '');
-        if (!user_get($who)) {
-            fail(400, 'Tiada akaun dengan nama pengguna "' . $who . '". Minta mereka mendaftar dahulu.');
-        }
-        if ($who === $trip['owner']) {
-            fail(400, 'Itu pemilik trip.');
-        }
-        if (!in_array($newRole, ['', 'editor', 'viewer'], true)) {
-            fail(400, 'Peranan tidak sah.');
-        }
-        $trip = store_update(trip_key($slug), function ($t) use ($who, $newRole) {
-            if ($newRole === '') {
-                unset($t['access'][$who]);
-            } else {
-                $t['access'][$who] = $newRole;
-            }
-            return $t;
-        });
-        index_put($trip);
-        audit_log('access', ['trip' => $slug, 'username' => $who, 'role' => $newRole]);
+        with_lock(trip_key($slug), fn() => raw_del(trip_key($slug)));
+        index_remove($slug);
+        audit_log('delete', ['trip' => $slug, 'title' => $trip['title']]);
+        reply(200, ['ok' => true, 'deleted' => true]);
     } else {
         fail(400, 'Tindakan tidak dikenali.');
     }

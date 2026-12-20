@@ -6,10 +6,11 @@ and Upstash Redis on Vercel.
 
 ## Features
 - **Trips** created from the site. Each trip has its own page: `/?t=<trip>`.
-- **One admin.** The first account created is the admin; sign-up then closes. Only the admin creates and edits
-  trips. Everyone else just reads, without signing in.
-- **Visibility** per trip (admin sets it in *Sunting maklumat*):
-  - *Peribadi* (default): admin only.
+- **Admin like uumit-csr.** No accounts. Everyone views. Add `?admin` to a link to show the edit buttons;
+  the first save asks for the key (`~~`, or `JOM_UPDATE_KEY` on Vercel). The browser then remembers it for 30 days
+  ("Log keluar" in the top bar forgets it).
+- **Visibility** per trip (set in *Sunting maklumat*):
+  - *Peribadi* (default): needs the key to view.
   - *Sesiapa dengan pautan*: anyone with the link, not listed on the home page.
   - *Awam*: listed on the home page.
 - **Sections**: Overview, Tentative (grouped by day, sorted by time), Members (going / maybe / not going,
@@ -29,9 +30,10 @@ Open http://localhost/jom/ — data is written to `data/` (blocked from the web 
 3. Environment variables (Settings → Environment Variables):
    | Name | Required | Purpose |
    |---|---|---|
-   | `JOM_SECRET` | recommended | Long random string used to sign login cookies. If missing, one is generated and kept in Redis. |
+   | `JOM_UPDATE_KEY` | optional | Key for changes. Default `~~`. |
+   | `JOM_SECRET` | optional | Random string that signs the admin cookie. Generated and kept in Redis if missing. |
    | `JOM_SITE_NAME`, `JOM_TAGLINE`, `JOM_CURRENCY`, `JOM_TZ` | optional | Branding, default currency (RM), time zone. |
-4. Deploy, open `/login.php` and register (*Daftar admin*) — the first account is the admin and sign-up closes after it.
+4. Deploy, open `/?admin`, create a trip and enter the key when asked.
 
 ## Files
 - `app/` — PHP: `store.php` (files/Redis), `auth.php` (accounts, signed cookie), `trips.php` (model, permissions),

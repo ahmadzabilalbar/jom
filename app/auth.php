@@ -1,14 +1,13 @@
 <?php
-// Accounts and sign-in. Users live in the "users" document; passwords are stored with password_hash().
-// The session is a signed cookie (works on Vercel, where PHP file sessions do not survive between requests).
-// Only one account: the first one created is the admin and edits everything.
-// After that, sign-up is closed; everyone else only reads public / link-shared trips.
+// Admin access, uumit-csr style: no accounts. Anyone can view; open a page with ?admin to see the
+// edit buttons, and the first save asks for the key (config.php 'update_key', default "~~", not case-sensitive).
+// A correct key sets a signed cookie, so this browser is not asked again for AUTH_DAYS.
+// Changing the key signs every browser out.
 
 require_once __DIR__ . '/store.php';
 
-const AUTH_COOKIE = 'jom_auth';
+const AUTH_COOKIE = 'jom_admin';
 const AUTH_DAYS = 30;
-const USERNAME_RE = '/^[a-z0-9][a-z0-9._-]{2,31}$/';
 
 function app_config(): array
 {
@@ -40,23 +39,18 @@ function auth_secret(): string
     return $s;
 }
 
-function users_all(): array
+function key_ok(string $key): bool
 {
-    return store_get('users');
+    return hash_equals(mb_strtolower((string)app_config()['update_key']), mb_strtolower(trim($key)));
 }
 
-function user_get(string $username): ?array
+function auth_sign(int $exp): string
 {
-    $u = users_all()[$username] ?? null;
-    return $u ? ['username' => $username] + $u : null;
+    $keyHash = hash('sha256', mb_strtolower((string)app_config()['update_key']));
+    return hash_hmac('sha256', 'admin|' . $exp . '|' . $keyHash, auth_secret());
 }
 
-function auth_sign(string $username, int $exp, int $ver): string
-{
-    return hash_hmac('sha256', $username . '|' . $exp . '|' . $ver, auth_secret());
-}
-
-/** Signed-in user (username, name, admin) or null. */
+/** The admin (when this browser has entered the key), or null. */
 function auth_user(): ?array
 {
     static $cache = false;
@@ -65,18 +59,10 @@ function auth_user(): ?array
     }
     $cache = null;
     $parts = explode('|', (string)($_COOKIE[AUTH_COOKIE] ?? ''));
-    if (count($parts) !== 3) {
-        return null;
+    if (count($parts) === 2 && (int)$parts[0] > time() && hash_equals(auth_sign((int)$parts[0]), $parts[1])) {
+        $cache = ['username' => 'admin', 'name' => 'Admin', 'admin' => true];
     }
-    [$u, $exp, $sig] = $parts;
-    if ((int)$exp < time() || !preg_match(USERNAME_RE, $u)) {
-        return null;
-    }
-    $user = user_get($u);
-    if (!$user || !hash_equals(auth_sign($u, (int)$exp, (int)($user['ver'] ?? 0)), $sig)) {
-        return null;
-    }
-    return $cache = ['username' => $u, 'name' => $user['name'] ?? $u, 'admin' => !empty($user['admin'])];
+    return $cache;
 }
 
 function auth_set_cookie(string $value, int $exp): void
@@ -85,69 +71,13 @@ function auth_set_cookie(string $value, int $exp): void
     setcookie(AUTH_COOKIE, $value, ['expires' => $exp, 'path' => '/', 'secure' => $https, 'httponly' => true, 'samesite' => 'Lax']);
 }
 
-function auth_login(string $username): void
+function auth_login(): void
 {
-    $user = user_get($username);
     $exp = time() + AUTH_DAYS * 86400;
-    auth_set_cookie($username . '|' . $exp . '|' . auth_sign($username, $exp, (int)($user['ver'] ?? 0)), $exp);
+    auth_set_cookie($exp . '|' . auth_sign($exp), $exp);
 }
 
 function auth_logout(): void
 {
     auth_set_cookie('', time() - 3600);
-}
-
-/** Check a password. Returns the username on success. */
-function auth_check(string $username, string $password): ?string
-{
-    $username = strtolower(trim($username));
-    $user = user_get($username);
-    // Verify against a dummy hash when the user does not exist, so timing does not reveal valid usernames.
-    $hash = $user['hash'] ?? password_hash(random_bytes(8), PASSWORD_DEFAULT);
-    $ok = password_verify($password, $hash);
-    return ($ok && $user) ? $username : null;
-}
-
-/** Create an account. Returns an error message, or null on success. */
-function auth_register(string $username, string $name, string $password): ?string
-{
-    $username = strtolower(trim($username));
-    $name = preg_replace('/\s+/u', ' ', trim($name));
-    if (!preg_match(USERNAME_RE, $username)) {
-        return 'Nama pengguna: 3–32 aksara, huruf kecil, nombor, titik, sengkang atau garis bawah.';
-    }
-    if ($name === '' || mb_strlen($name) > 60) {
-        return 'Masukkan nama anda (sehingga 60 aksara).';
-    }
-    if (strlen($password) < 8) {
-        return 'Kata laluan mestilah sekurang-kurangnya 8 aksara.';
-    }
-    $err = null;
-    store_update('users', function ($users) use ($username, $name, $password, &$err) {
-        if ($users) {
-            $err = 'Pendaftaran ditutup. Hanya admin boleh log masuk.';
-            return $users;
-        }
-        $users[$username] = [
-            'name' => $name,
-            'hash' => password_hash($password, PASSWORD_DEFAULT),
-            'admin' => !$users,          // first account = admin
-            'ver' => 0,
-            'created' => date('c'),
-        ];
-        return $users;
-    });
-    return $err;
-}
-
-/** Change password; bumping 'ver' signs out every other browser. */
-function auth_change_password(string $username, string $password): void
-{
-    store_update('users', function ($users) use ($username, $password) {
-        if (isset($users[$username])) {
-            $users[$username]['hash'] = password_hash($password, PASSWORD_DEFAULT);
-            $users[$username]['ver'] = (int)($users[$username]['ver'] ?? 0) + 1;
-        }
-        return $users;
-    });
 }

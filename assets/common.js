@@ -1,6 +1,8 @@
 // Shared helpers: API calls, toast, clipboard, sign-out.
 var Jom = (function () {
-  async function api(body) {
+  function Cancelled() { this.message = 'Dibatalkan.'; this.cancelled = true; }
+
+  async function post(body) {
     var res = await fetch('data.php', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -9,9 +11,24 @@ var Jom = (function () {
     });
     var data;
     try { data = await res.json(); } catch (e) { throw new Error('Respons pelayan tidak dijangka (HTTP ' + res.status + ').'); }
+    data.status = res.status;
+    return data;
+  }
+
+  // Like uumit-csr: when a change needs the key, ask for it (up to 3 tries).
+  // A correct key is remembered by this browser (cookie), so it is asked only once.
+  async function api(body, opts) {
+    var data = await post(body);
+    for (var i = 0; data.need_key && !(opts && opts.noPrompt) && i < 3; i++) {
+      var k = window.prompt(i ? 'Kunci salah. Cuba lagi:' : 'Masukkan kunci untuk kemas kini:', '');
+      if (k === null || k.trim() === '') throw new Cancelled();
+      data = await post(Object.assign({ key: k.trim() }, body));
+      if (data.status === 403 && data.error === 'Kunci salah') data.need_key = true;
+      else if (data.ok) data.unlocked = true;
+    }
     if (!data.ok) {
       var err = new Error(data.error || 'Ralat berlaku.');
-      err.status = res.status;
+      err.status = data.status;
       throw err;
     }
     return data;
@@ -20,7 +37,7 @@ var Jom = (function () {
   var toastTimer;
   function toast(msg, bad) {
     var t = document.getElementById('toast');
-    if (!t) return;
+    if (!t || (bad && msg === 'Dibatalkan.')) return;
     t.textContent = msg;
     t.className = bad ? 'bad' : '';
     t.hidden = false;
