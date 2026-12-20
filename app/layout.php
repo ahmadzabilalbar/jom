@@ -5,7 +5,7 @@ function asset(string $path): string
 {
     // Version by file time so browsers pick up changes.
     $f = ROOT_DIR . '/' . $path;
-    return $path . (is_file($f) ? '?v=' . filemtime($f) : '');
+    return base_url() . $path . (is_file($f) ? '?v=' . filemtime($f) : '');
 }
 
 function page_start(string $title, string $bodyClass = '', array $nav = []): void
@@ -34,7 +34,7 @@ function page_start(string $title, string $bodyClass = '', array $nav = []): voi
 <body class="<?= e($bodyClass) ?>">
 <nav class="topnav" aria-label="Menu utama">
 <div class="in">
-<a class="brand" href="./"><?= e($site) ?></a>
+<a class="brand" href="<?= e(base_url()) ?>"><?= e($site) ?></a>
 <?php foreach ($nav as [$label, $href]): ?>
 <a href="<?= e($href) ?>"><?= e($label) ?></a>
 <?php endforeach; ?>
@@ -52,6 +52,7 @@ function page_end(array $scripts = []): void
 {
     ?>
 <div id="toast" role="status" aria-live="polite" hidden></div>
+<script>var BASE = <?= js(base_url()) ?>;</script>
 <script src="<?= e(asset('assets/common.js')) ?>"></script>
 <?php foreach ($scripts as $s): ?>
 <script src="<?= e(asset($s)) ?>"></script>

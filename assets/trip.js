@@ -482,7 +482,7 @@
     var vis = { private: 'Peribadi: perlu kunci untuk melihat.', unlisted: 'Sesiapa dengan pautan boleh melihat. Tidak disenaraikan di halaman utama.', public: 'Awam: disenaraikan di halaman utama, sesiapa boleh melihat.' };
     box.appendChild(el('p', { style: 'margin:0 0 6px' }, [el('b', { text: 'Keterlihatan: ' }), vis[TRIP.visibility]]));
     box.appendChild(el('p', { class: 'hint', text: 'Ubah melalui “Sunting maklumat”. Nombor telefon, status bayaran dan catatan ahli hanya dipaparkan kepada admin.' }));
-    var link = location.origin + location.pathname + '?t=' + SLUG;
+    var link = location.origin + BASE + SLUG;
     var linkIn = el('input', { type: 'text', readonly: true, value: link, 'aria-label': 'Pautan trip' });
     box.appendChild(el('div', { class: 'inline-form', style: 'margin-bottom:20px' }, [linkIn, el('button', { type: 'button', class: 'btn ghost', text: 'Salin pautan', onclick: async function () { Jom.toast(await Jom.copyText(link) ? 'Pautan disalin.' : 'Gagal menyalin.', false); } })]));
 
@@ -492,7 +492,7 @@
     delBtn.addEventListener('click', async function () {
       try {
         await Jom.api({ action: 'delete', t: SLUG, confirm: conf.value });
-        location.href = './';
+        location.href = BASE;
       } catch (e) { showErr(e.message); }
     });
     box.appendChild(el('details', { style: 'margin-top:22px;border-top:1px solid var(--line);padding-top:14px' }, [
@@ -519,7 +519,7 @@
   var COPY_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
   var CHECK_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
   document.querySelectorAll('button.copy').forEach(function (b) { b.innerHTML = COPY_ICON; });
-  function link() { return location.origin + location.pathname + '?t=' + SLUG; }
+  function link() { return location.origin + BASE + SLUG; }
   function headLines() {
     var t = TRIP, out = ['*' + t.title + '*'];
     if (t.tagline) out.push(t.tagline);
@@ -614,14 +614,14 @@
   // ---------- start ----------
   render();
   if (/[?&]new=1/.test(location.search)) {
-    history.replaceState(null, '', location.pathname + '?t=' + SLUG);
+    history.replaceState(null, '', BASE + SLUG + location.search.replace(/[?&]new=1/, '').replace(/^&/, '?'));
     if (CAN_EDIT) openForm('trip', null);
   }
   // Pick up changes made by others (not while a dialog is open).
   setInterval(async function () {
     if (document.hidden || dlg.open) return;
     try {
-      var res = await fetch('data.php?t=' + encodeURIComponent(SLUG), { cache: 'no-store', credentials: 'same-origin' });
+      var res = await fetch(BASE + 'data.php?t=' + encodeURIComponent(SLUG), { cache: 'no-store', credentials: 'same-origin' });
       var d = await res.json();
       if (d.ok && d.trip.updated !== TRIP.updated) { ROLE = d.role; apply(d); }
     } catch (e) {}

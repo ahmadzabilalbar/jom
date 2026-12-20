@@ -8,6 +8,7 @@
   "routes": [
     { "src": "^/(index\\.php)?$", "dest": "/api/index.php" },
     { "src": "^/data\\.php$", "dest": "/api/data.php" },
+    { "src": "^/(\\d{4})/([a-z0-9][a-z0-9-]*)/?$", "dest": "/api/index.php?t=$1/$2&pretty=1" },
     { "src": "^/(api|app|data)(/.*)?$", "status": 404 },
     { "src": "^/.*\\.(php|md|json|htaccess)$", "status": 404 },
     { "handle": "filesystem" }

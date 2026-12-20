@@ -11,7 +11,7 @@ function trip_card(array $t, string $today, bool $showVis): void
     $past = ($t['start'] ?? '') !== '' && ((($t['end'] ?? '') ?: $t['start']) < $today);
     $when = date_range_label($t['start'] ?? '', $t['end'] ?? '');
     ?>
-<li><a class="trip" href="./?t=<?= e($t['slug']) ?>">
+<li><a class="trip" href="<?= e(trip_url($t['slug'])) ?>">
 <span>
 <?php if ($when): ?><span class="pill <?= $past ? 'past' : 'soon' ?>"><?= $past ? 'Selesai' : 'Akan datang' ?></span><?php endif; ?>
 <?php if ($showVis): ?> <span class="pill past"><?= e(VISIBILITY_LABEL[$t['visibility']] ?? $t['visibility']) ?></span><?php endif; ?>

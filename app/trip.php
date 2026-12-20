@@ -11,7 +11,7 @@ if (!$trip) {
 <header class="hero"><div class="hero-in"><h1>Trip tidak dijumpai</h1>
 <p class="lede">Semak pautan. Trip ini mungkin telah dipadam.</p></div></header>
 <div class="ridge" aria-hidden="true"></div>
-<main><a class="btn" href="./">Semua trip</a></main>
+<main><a class="btn" href="<?= e(base_url()) ?>">Semua trip</a></main>
 <?php
     page_end();
     exit;

@@ -5,7 +5,7 @@ if (cf) cf.addEventListener('submit', async function (ev) {
   btn.disabled = true;
   try {
     var r = await Jom.api({ action: 'create', title: cf.elements.title.value });
-    location.href = './?t=' + encodeURIComponent(r.slug) + '&new=1';
+    location.href = BASE + r.slug + '?new=1';
   } catch (e) {
     Jom.toast(e.message, true);
     btn.disabled = false;

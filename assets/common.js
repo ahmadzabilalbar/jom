@@ -3,7 +3,7 @@ var Jom = (function () {
   function Cancelled() { this.message = 'Dibatalkan.'; this.cancelled = true; }
 
   async function post(body) {
-    var res = await fetch('data.php', {
+    var res = await fetch(BASE + 'data.php', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
@@ -75,7 +75,7 @@ var Jom = (function () {
   var lo = document.getElementById('logoutBtn');
   if (lo) lo.addEventListener('click', async function () {
     try { await api({ action: 'logout' }); } catch (e) {}
-    location.href = './';
+    location.href = BASE;
   });
 
   return { api: api, toast: toast, copyText: copyText, el: el };

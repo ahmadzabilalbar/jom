@@ -5,7 +5,8 @@ Same stack as `uumit-csr`: plain PHP, no database. Data is JSON files locally (`
 and Upstash Redis on Vercel.
 
 ## Features
-- **Trips** created from the site. Each trip has its own page: `/?t=<trip>`.
+- **Trips** created from the site. Each trip has its own page: `/<year>/<name>`, e.g. `/2026/jalan-jalan-putrajaya`
+  (a second trip with the same name that year gets `-2`). Old `/?t=<name>-8aab` links redirect there.
 - **Admin like uumit-csr.** No accounts. Everyone views. Add `?admin` to a link to show the edit buttons;
   the first save asks for the key (`~~`, or `JOM_UPDATE_KEY` on Vercel). The browser then remembers it for 30 days
   ("Log keluar" in the top bar forgets it).

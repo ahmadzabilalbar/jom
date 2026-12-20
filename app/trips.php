@@ -10,7 +10,8 @@
 
 require_once __DIR__ . '/auth.php';
 
-const SLUG_RE = '/^[a-z0-9][a-z0-9-]{2,70}$/';
+// New trips: <year>/<name>, e.g. 2026/jalan-jalan-putrajaya. Older trips (name-8aab) are moved by migrate_slugs().
+const SLUG_RE = '/^(?:\d{4}\/)?[a-z0-9][a-z0-9-]{0,79}$/';
 const VISIBILITY = ['public', 'unlisted', 'private'];
 const MAX_ITEMS = 500;
 
@@ -157,6 +158,63 @@ function slugify(string $title): string
     return trim($s, '-') ?: 'trip';
 }
 
+/** "<year>/<name>", with -2, -3... when the name is taken that year. */
+function new_slug(string $title, string $year): string
+{
+    $base = $year . '/' . slugify($title);
+    $slug = $base;
+    for ($n = 2; raw_get(trip_key($slug)) !== null; $n++) {
+        $slug = $base . '-' . $n;
+    }
+    return $slug;
+}
+
+/** Folder the site is served from: "/" on Vercel, "/jom/" on XAMPP. */
+function base_url(): string
+{
+    if (getenv('VERCEL')) {
+        return '/';
+    }
+    return rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/')), '/') . '/';
+}
+
+/** Link to a trip page: /2026/name (old slugs: /?t=name). */
+function trip_url(string $slug, array $query = []): string
+{
+    if (!str_contains($slug, '/')) {
+        $query = ['t' => $slug] + $query;
+        $slug = '';
+    }
+    $qs = http_build_query($query);
+    return base_url() . $slug . ($qs === '' ? '' : '?' . $qs);
+}
+
+/** Move trips with old slugs (name-8aab) to <year>/<name>. The old link keeps working through alias:<old>. */
+function migrate_slugs(): void
+{
+    foreach (array_keys(store_get('trips')) as $old) {
+        if (str_contains((string)$old, '/')) {
+            continue;
+        }
+        $trip = with_lock(trip_key($old), function () use ($old) {
+            $t = store_get(trip_key($old));
+            if (!$t) {
+                return null;
+            }
+            $t['slug'] = new_slug($t['title'], substr($t['created'] ?? '', 0, 4) ?: date('Y'));
+            store_set(trip_key($t['slug']), $t);
+            raw_set('alias:' . $old, $t['slug']);
+            raw_del(trip_key($old));
+            return $t;
+        });
+        index_remove($old);
+        if ($trip) {
+            index_put($trip);
+            audit_log('rename', ['trip' => $old, 'to' => $trip['slug']]);
+        }
+    }
+}
+
 /** Keep the home-page index in step with a trip. */
 function index_put(array $trip): void
 {
@@ -189,10 +247,7 @@ function trip_create(string $title, array $user): array
     if ($title === '' || mb_strlen($title) > 100) {
         throw new InvalidArgumentException('Beri nama trip (sehingga 100 aksara).');
     }
-    $base = slugify($title);
-    do {
-        $slug = $base . '-' . substr(bin2hex(random_bytes(3)), 0, 4);
-    } while (trip_get($slug));
+    $slug = new_slug($title, date('Y'));
     $trip = [
         'slug' => $slug,
         'title' => $title,
