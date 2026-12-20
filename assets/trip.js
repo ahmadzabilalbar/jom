@@ -48,6 +48,16 @@
   function noteLines(s) {
     return (s || '').split('\n').map(function (x) { return x.replace(/^\s*[-•*]\s*/, '').trim(); }).filter(Boolean);
   }
+  // Age in whole years on the trip's first day (today if the trip has no date).
+  function ageOf(m) {
+    var b = parseDay(m.dob), r = parseDay(TRIP.start) || new Date();
+    if (!b) return null;
+    var a = r.getFullYear() - b.getFullYear();
+    if (r.getMonth() < b.getMonth() || (r.getMonth() === b.getMonth() && r.getDate() < b.getDate())) a--;
+    return a < 0 ? null : a;
+  }
+  function fmtDate(s) { var d = parseDay(s); return d ? d.toLocaleDateString('ms-MY', { day: 'numeric', month: 'short', year: 'numeric' }) : ''; }
+  var CHILD_UNDER = 12, SENIOR_FROM = 60;
   function byStatus(s) { return TRIP.members.filter(function (m) { return (m.status || 'going') === s; }); }
   function iconBtn(title, path, onclick) {
     var b = el('button', { type: 'button', class: 'ico ed', title: title, 'aria-label': title, onclick: onclick });
@@ -258,17 +268,30 @@
       if (KNOWN) {
         var paid = going.filter(function (m) { return m.paid; }).length;
         st.appendChild(el('div', { class: 'stat money' }, [el('small', { text: 'Sudah bayar' }), el('b', { text: paid + ' / ' + going.length })]));
+        var ages = going.map(ageOf), known = ages.filter(function (a) { return a !== null; });
+        var oku = going.filter(function (m) { return m.oku; }).length;
+        if (known.length || oku) {
+          var kids = known.filter(function (a) { return a < CHILD_UNDER; }).length, old = known.filter(function (a) { return a >= SENIOR_FROM; }).length;
+          var parts = [kids + ' kanak-kanak', (known.length - kids - old) + ' dewasa', old + ' warga emas'];
+          if (known.length < going.length) parts.push((going.length - known.length) + ' tiada tarikh lahir');
+          st.appendChild(el('div', { class: 'stat age' }, [el('small', { text: 'Umur (yang pergi)' }), el('b', { text: known.length ? Math.min.apply(null, known) + '–' + Math.max.apply(null, known) + ' tahun' : '—' }),
+            el('span', { class: 'sub', text: parts.join(' · ') })]));
+          st.appendChild(el('div', { class: 'stat oku' }, [el('small', { text: 'OKU' }), el('b', { text: String(oku) })]));
+        }
       }
     }
     st.hidden = !TRIP.members.length;
     renderJoin();
+    $('copyFullBtn').hidden = !KNOWN || !TRIP.members.length;
 
     var b = clear($('memBody'));
     if (!TRIP.members.length) {
       b.appendChild(el('p', { class: 'empty', text: CAN_EDIT ? 'Belum ada ahli. Tambah orang melalui “+ Ahli”.' : 'Belum ada sesiapa ditambah.' }));
       return;
     }
-    var head = [el('th', { class: 'n', text: '#' }), el('th', { text: 'Nama' }), el('th', { class: 'hide-sm', text: 'Kenderaan / tempat duduk' }), el('th', { text: 'Status' })];
+    var head = [el('th', { class: 'n', text: '#' }), el('th', { text: 'Nama' })];
+    if (KNOWN) head.push(el('th', { class: 'num', text: 'Umur' }));
+    head.push(el('th', { class: 'hide-sm', text: 'Kenderaan / tempat duduk' }), el('th', { text: 'Status' }));
     if (KNOWN) head.push(el('th', { text: 'Bayar' }));
     head.push(el('th', { class: 'act' }));
     var tb = el('tbody');
@@ -276,16 +299,24 @@
     going.concat(maybe, out).forEach(function (m) {
       var nameCell = [el('span', { class: 'nm', text: m.name })];
       if (m.role) nameCell.push(el('span', { class: 'tag', text: m.role }));
+      if (KNOWN && m.oku) nameCell.push(el('span', { class: 'tag oku', title: m.oku_note || 'Orang kurang upaya', text: 'OKU' }));
+      if (KNOWN && m.oku && m.oku_note) nameCell.push(el('span', { class: 'sub', text: 'OKU: ' + m.oku_note }));
       if (m.self && CAN_EDIT) nameCell.push(el('span', { class: 'tag new', title: 'Mendaftar sendiri melalui borang', text: 'daftar sendiri' }));
       if (m.ride) nameCell.push(el('span', { class: 'sub show-sm', text: m.ride }));
       if (KNOWN && m.phone) nameCell.push(el('span', { class: 'sub' }, [el('a', { href: 'tel:' + m.phone.replace(/[^+0-9]/g, ''), text: m.phone })]));
       if (KNOWN && m.note) nameCell.push(el('span', { class: 'sub', text: m.note }));
       var row = [
         el('td', { class: 'n', text: m.status === 'out' ? '' : String(++n) }),
-        el('td', null, nameCell),
+        el('td', null, nameCell)
+      ];
+      if (KNOWN) {
+        var age = ageOf(m);
+        row.push(el('td', { class: 'num', title: m.dob ? 'Lahir ' + fmtDate(m.dob) : 'Tiada tarikh lahir', text: age === null ? '—' : String(age) }));
+      }
+      row.push(
         el('td', { class: 'hide-sm', text: m.ride || '' }),
         el('td', null, [el('span', { class: 'pill ' + (m.status || 'going'), text: STATUS[m.status || 'going'] })])
-      ];
+      );
       if (KNOWN) {
         var cb = el('input', { type: 'checkbox', 'aria-label': m.name + ' sudah bayar', checked: !!m.paid, disabled: !CAN_EDIT, style: 'width:19px;height:19px;accent-color:var(--ok)' });
         cb.checked = !!m.paid;
@@ -469,6 +500,8 @@
       ['name', 'Nama', 'text', { req: true, max: 80 }],
       [['phone', 'Telefon', 'tel', { max: 30, help: 'Hanya orang dalam senarai trip dapat melihatnya.' }], ['role', 'Peranan', 'text', { max: 40, ph: 'cth. Ketua, Pemandu, Paramedik', list: ['Ketua', 'Penolong ketua', 'Pemandu', 'Paramedik', 'Bendahari', 'Tukang masak', 'Jurugambar', 'Penyapu (sweeper)'] }]],
       [['status', 'Status', 'select', { opts: [['going', 'Pergi'], ['maybe', 'Mungkin'], ['out', 'Tidak pergi']] }], ['ride', 'Kenderaan / tempat duduk', 'text', { max: 60, ph: 'cth. Kereta 1 (Ali)' }]],
+      [['dob', 'Tarikh lahir', 'date', { maxToday: true, help: 'Untuk menyemak umur. Hanya admin nampak.' }], ['oku_note', 'Keperluan OKU', 'text', { max: 80, ph: 'cth. Kerusi roda, Penglihatan' }]],
+      ['oku', 'OKU (orang kurang upaya)', 'check', { help: 'Hanya admin nampak.' }],
       ['paid', 'Sudah bayar', 'check'],
       ['note', 'Catatan', 'textarea', { max: 300, help: 'cth. alahan, tiba lewat. Hanya orang dalam senarai trip dapat melihatnya.' }]
     ]; } },
@@ -509,6 +542,7 @@
     else if (type === 'select') input = el('select', { name: k }, o.opts.map(function (p) { return el('option', { value: p[0], text: p[1] }); }));
     else input = el('input', { type: type, name: k, maxlength: o.max, placeholder: o.ph, step: type === 'number' ? '0.01' : null, min: type === 'number' ? '0' : null, inputmode: type === 'number' ? 'decimal' : null });
     if (o.req) input.required = true;
+    if (o.maxToday) input.max = todayStr();
     if (o.list && o.list.length) {
       var id = 'dl-' + k;
       input.setAttribute('list', id);
@@ -632,6 +666,7 @@
     else if (b.dataset.do === 'editTrip') openForm('trip', null);
     else if (b.dataset.do === 'access') openAccess();
     else if (b.dataset.do === 'upload') openUpload();
+    else if (b.dataset.do === 'copyFull') copyFull(b);
     else if (b.dataset.copy) copySection(b);
   });
 
@@ -691,6 +726,36 @@
       return out;
     }
   };
+  // Admin only: everyone going / maybe with age, date of birth and OKU status, as plain text.
+  function fullMemberLines() {
+    var ref = TRIP.start ? fmtDate(TRIP.start) : 'hari ini';
+    var out = ['*' + TRIP.title + ' – Senarai ahli*', 'Umur pada ' + ref + '.'];
+    function line(m, i) {
+      var a = ageOf(m), bits = [];
+      if (a !== null) bits.push(a + ' tahun' + (a < CHILD_UNDER ? ' (kanak-kanak)' : a >= SENIOR_FROM ? ' (warga emas)' : ''));
+      else bits.push('umur tidak diketahui');
+      if (m.dob) bits.push('lahir ' + fmtDate(m.dob));
+      if (m.oku) bits.push('OKU' + (m.oku_note ? ': ' + m.oku_note : ''));
+      if (m.role) bits.push(m.role);
+      return (i + 1) + '. ' + m.name + ' – ' + bits.join(' – ');
+    }
+    var g = byStatus('going'), mb = byStatus('maybe');
+    out.push('', '*Pergi (' + g.length + ')*');
+    g.forEach(function (m, i) { out.push(line(m, i)); });
+    if (mb.length) { out.push('', '*Mungkin (' + mb.length + ')*'); mb.forEach(function (m, i) { out.push(line(m, i)); }); }
+    var ages = g.map(ageOf).filter(function (a) { return a !== null; });
+    var kids = ages.filter(function (a) { return a < CHILD_UNDER; }).length, old = ages.filter(function (a) { return a >= SENIOR_FROM; }).length;
+    var sum = [g.length + ' pergi', kids + ' kanak-kanak', (ages.length - kids - old) + ' dewasa', old + ' warga emas',
+      g.filter(function (m) { return m.oku; }).length + ' OKU'];
+    if (ages.length < g.length) sum.push((g.length - ages.length) + ' tiada tarikh lahir');
+    out.push('', '*Ringkasan:* ' + sum.join(' · '));
+    return out;
+  }
+  async function copyFull(btn) {
+    var ok = await Jom.copyText(fullMemberLines().join('\n'));
+    Jom.toast(ok ? 'Senarai penuh disalin.' : 'Gagal menyalin.', !ok);
+  }
+
   async function copySection(btn) {
     var lines = COPIERS[btn.dataset.copy]().concat(['', link()]);
     var ok = await Jom.copyText(lines.join('\n'));

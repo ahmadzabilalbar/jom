@@ -83,6 +83,7 @@ page_start($trip['title'] . ' · ' . app_config()['site_name'], $classes, $nav);
 <div class="head"><h2>Ahli <span class="count" id="memCount"></span></h2>
 <span class="tools">
 <button type="button" class="btn ed" data-add="members">+ Ahli</button>
+<button type="button" class="btn ghost" data-do="copyFull" id="copyFullBtn" hidden title="Salin senarai ahli dengan umur, tarikh lahir dan status OKU (admin sahaja)">Salin senarai penuh</button>
 <button type="button" class="btn copy" data-copy="members" title="Salin senarai ahli untuk WhatsApp" aria-label="Salin senarai ahli untuk WhatsApp"></button>
 </span></div>
 <div id="memStats" class="stats"></div>

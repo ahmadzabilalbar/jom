@@ -35,7 +35,8 @@ const COLLS = [
     // Tentative (itinerary)
     'plan' => ['day' => 'date', 'time' => 's30', 'what' => 's200*', 'where' => 's120', 'note' => 's500'],
     'members' => ['name' => 's80*', 'phone' => 's30', 'role' => 's40', 'status' => 'enum:going,maybe,out',
-        'ride' => 's60', 'paid' => 'bool', 'note' => 's300'],
+        'ride' => 's60', 'paid' => 'bool', 'note' => 's300',
+        'dob' => 'date', 'oku' => 'bool', 'oku_note' => 's80'],
     // What to bring: 'group' gear is assigned to someone, 'personal' is everyone's checklist
     'gear' => ['item' => 's80*', 'qty' => 's20', 'kind' => 'enum:group,personal', 'who' => 's80',
         'packed' => 'bool', 'note' => 's200'],
@@ -47,11 +48,11 @@ const FIELD_LABELS = [
     'what' => 'aktiviti', 'day' => 'hari', 'time' => 'masa', 'where' => 'tempat', 'name' => 'nama', 'phone' => 'telefon',
     'item' => 'barang', 'amount' => 'jumlah', 'qty' => 'kuantiti', 'title' => 'nama trip', 'type' => 'jenis trip', 'cover' => 'pautan gambar muka depan',
     'start' => 'tarikh mula', 'end' => 'tarikh tamat', 'paid_by' => 'dibayar oleh', 'who' => 'dibawa oleh',
-    'destination' => 'destinasi', 'meet' => 'tempat berkumpul', 'contact' => 'hubungi', 'role' => 'peranan',
+    'destination' => 'destinasi', 'meet' => 'tempat berkumpul', 'contact' => 'hubungi', 'role' => 'peranan', 'dob' => 'tarikh lahir', 'oku_note' => 'keperluan OKU',
     'ride' => 'kenderaan', 'note' => 'catatan', 'notes' => 'catatan', 'summary' => 'tentang trip', 'tagline' => 'penerangan ringkas',
 ];
 const VISIBILITY_LABEL = ['public' => 'Awam', 'unlisted' => 'Sesiapa dengan pautan', 'private' => 'Peribadi'];
-const PRIVATE_MEMBER_FIELDS = ['phone', 'paid', 'note'];
+const PRIVATE_MEMBER_FIELDS = ['phone', 'paid', 'note', 'dob', 'oku', 'oku_note'];
 
 function trip_key(string $slug): string
 {

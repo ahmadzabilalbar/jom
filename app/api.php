@@ -294,6 +294,10 @@ try {
                 if ($err) {
                     return $t;
                 }
+                if (($row['dob'] ?? '') > date('Y-m-d')) {
+                    $err = 'Tarikh lahir tidak boleh pada masa depan.';
+                    return $t;
+                }
                 if ($pos === null) {
                     $list[] = ['id' => new_id()] + $row;
                 } else {
