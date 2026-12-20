@@ -13,6 +13,18 @@ function asset(string $path): string
 // Top-bar colour per trip type (same as --pine in jom.css), for the phone's address bar.
 const THEME_COLOR = ['camping' => '#173a31', 'travel' => '#1c2b4a', 'explore' => '#3a2a1c', 'beach' => '#0c4550', 'family' => '#3a2146'];
 
+/** The site name as shown on the page: "Jom" with a superscript 3 (jomjomjom). */
+function brand_html(): string
+{
+    return e(app_config()['site_name']) . '<sup>3</sup>';
+}
+
+/** The site name in browser tab titles and copied text: "Jom³". */
+function brand_text(): string
+{
+    return app_config()['site_name'] . '³';
+}
+
 function page_start(string $title, string $bodyClass = '', array $nav = []): void
 {
     $themeColor = preg_match('/\btheme-(\w+)/', $bodyClass, $m) ? (THEME_COLOR[$m[1]] ?? '#173a31') : '#173a31';
@@ -22,7 +34,6 @@ function page_start(string $title, string $bodyClass = '', array $nav = []): voi
     header('X-Frame-Options: SAMEORIGIN');
     header('Referrer-Policy: same-origin');
     $user = auth_user();
-    $site = app_config()['site_name'];
     ?><!doctype html>
 <html lang="ms">
 <head>
@@ -40,7 +51,7 @@ function page_start(string $title, string $bodyClass = '', array $nav = []): voi
 <body class="<?= e($bodyClass) ?>">
 <nav class="topnav" aria-label="Menu utama">
 <div class="in">
-<a class="brand" href="<?= e(base_url()) ?>"><?= e($site) ?></a>
+<a class="brand" href="<?= e(base_url()) ?>" aria-label="<?= e(brand_text()) ?>"><?= brand_html() ?></a>
 <?php foreach ($nav as [$label, $href]): ?>
 <a href="<?= e($href) ?>"><?= e($label) ?></a>
 <?php endforeach; ?>

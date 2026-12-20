@@ -50,7 +50,7 @@ $view = trip_view($trip, $role);
 $nav = [['Maklumat', '#overview'], ['Dokumen', '#docs'], ['Tentatif', '#plan'], ['Ahli', '#members'], ['Kenderaan', '#cars'], ['Barang', '#gear'], ['Bajet', '#budget']];
 // ?zabil (superadmin) or ?<trip admin> shows the edit buttons; the first save asks for the key (like uumit-csr).
 $classes = ($owner ? 'can-edit is-owner ' : ($as !== '' ? 'can-edit ' : '')) . 'theme-' . trip_type($trip);
-page_start($trip['title'] . ' · ' . app_config()['site_name'], $classes, $nav);
+page_start($trip['title'] . ' · ' . brand_text(), $classes, $nav);
 ?>
 <header class="hero" id="hero">
 <div class="hero-in">

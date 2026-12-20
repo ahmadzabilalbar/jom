@@ -28,11 +28,11 @@ function trip_card(array $t, string $today, bool $showVis): void
 <?php
 }
 
-page_start($cfg['site_name'] . ' · Perancang trip');
+page_start(brand_text() . ' · Perancang trip');
 ?>
 <header class="hero">
 <div class="hero-in">
-<h1><?= e($cfg['site_name']) ?></h1>
+<h1><?= brand_html() ?></h1>
 <p class="lede"><?= e($cfg['site_tagline']) ?></p>
 </div>
 </header>

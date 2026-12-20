@@ -36,6 +36,8 @@ a{color:var(--accent)}
 .topnav a.on{color:var(--pine);background:var(--sage)}
 .topnav .brand{font-family:var(--display);font-stretch:118%;font-weight:800;font-size:1.05rem;color:#fff;padding-left:0;margin-right:8px}
 .topnav .brand:hover{background:none}
+/* Jom³: the 3 sits up, without stretching the line */
+.brand sup,h1 sup{font-size:.55em;line-height:0;vertical-align:.75em;margin-left:.04em}
 .topnav .sp{flex:1}
 .topnav .who{color:color-mix(in srgb,var(--sage) 75%,var(--pine));font-size:.88rem;padding:0 6px;white-space:nowrap}
 .topnav :focus-visible{outline-color:var(--sage)}
