@@ -78,7 +78,9 @@ function page_start(string $title, string $bodyClass = '', array $nav = [], arra
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="<?= e($themeColor) ?>">
 <title><?= e($title) ?></title>
-<?= preview_tags($title, $meta) ?><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23173a31'/%3E%3Cpath d='M4 25l9-14 5 7 3-4 7 11z' fill='%23b9d8c2'/%3E%3Ccircle cx='23' cy='9' r='3' fill='%23c9541f'/%3E%3C/svg%3E">
+<?= preview_tags($title, $meta) ?><link rel="icon" href="<?= e(base_url()) ?>favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="<?= e(asset('assets/icon-512.png')) ?>">
+<link rel="apple-touch-icon" href="<?= e(asset('assets/apple-touch-icon.png')) ?>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap">
