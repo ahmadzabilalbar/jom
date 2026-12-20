@@ -346,7 +346,7 @@
     var seats = cars.reduce(function (n, c) { return n + (+c.seats || 0); }, 0);
     st.hidden = !cars.length;
     if (cars.length) {
-      if (!TRIP.no_split) st.appendChild(el('div', { class: 'stat going' }, [el('small', { text: 'Tempat duduk diisi' }), el('b', { text: (riders.length - none.length) + ' / ' + seats })]));
+      st.appendChild(el('div', { class: 'stat going' }, [el('small', { text: 'Tempat duduk diisi' }), el('b', { text: (riders.length - none.length) + ' / ' + seats })]));
       st.appendChild(el('div', { class: 'stat ' + (none.length ? 'maybe' : 'going') }, [el('small', { text: 'Belum ada kenderaan' }), el('b', { text: String(none.length) })]));
     }
     var b = clear($('carBody'));
@@ -470,7 +470,7 @@
     st.hidden = !TRIP.budget.length;
     if (TRIP.budget.length) {
       st.appendChild(el('div', { class: 'stat money' }, [el('small', { text: 'Jumlah' }), el('b', { text: money(total) })]));
-      st.appendChild(el('div', { class: 'stat going' }, [el('small', { text: 'Seorang' }), el('b', { text: perHead === null ? '—' : money(perHead) }),
+      if (!TRIP.no_split) st.appendChild(el('div', { class: 'stat going' }, [el('small', { text: 'Seorang' }), el('b', { text: perHead === null ? '—' : money(perHead) }),
         el('span', { class: 'sub', style: 'display:block;color:var(--muted);font-size:.88rem', text: going ? 'dibahagi antara ' + going + ' orang yang sah ikut' : 'belum ada yang sah ikut' })]));
     }
     var b = clear($('budBody'));
