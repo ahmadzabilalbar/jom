@@ -25,6 +25,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Atkinson Hype
 main{max-width:960px;margin:0 auto;padding:8px 20px 72px}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 a{color:var(--accent)}
+a.xl{overflow-wrap:anywhere}
+.hero a.xl{color:inherit}
 [hidden]{display:none!important}
 
 /* Top bar */
@@ -51,7 +53,7 @@ a{color:var(--accent)}
 h1{font-family:var(--display);font-stretch:125%;font-weight:800;font-size:clamp(2.3rem,7.5vw,4.2rem);line-height:.98;letter-spacing:-.01em;margin:0;overflow-wrap:anywhere}
 .lede{margin:14px 0 0;max-width:36em;font-size:1.12rem;color:color-mix(in srgb,var(--sage) 45%,#fff)}
 .meta{display:flex;flex-wrap:wrap;gap:12px 40px;margin-top:26px;padding-top:18px;border-top:1px solid color-mix(in srgb,var(--sage) 30%,transparent)}
-.meta span{display:flex;flex-direction:column;gap:1px;font-size:1.02rem}
+.meta>span{display:flex;flex-direction:column;gap:1px;font-size:1.02rem}
 .meta b{color:var(--sage);font-weight:400;font-size:.85rem}
 /* Mountain ridge under the header */
 .ridge{position:relative;height:46px;margin-bottom:28px}

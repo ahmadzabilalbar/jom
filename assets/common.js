@@ -74,11 +74,31 @@ var Jom = (function () {
     return x;
   }
 
+  // Typed text with its URLs turned into short links ("Peta ↗", "shopee.com.my ↗"). Returns el() children.
+  function rich(text) {
+    return String(text || '').split(/((?:https?:\/\/|www\.)[^\s<>"]+)/i).map(function (part, i) {
+      if (!(i % 2)) return part ? [part] : [];
+      var url = part.replace(/[.,;:!?'\])}]+$/, ''), rest = part.slice(url.length);
+      var href = /^www\./i.test(url) ? 'https://' + url : url, u;
+      try { u = new URL(href); } catch (e) { return [part]; }
+      var map = /(^|\.)(maps\.app\.goo\.gl|waze\.com)$|^maps\.google\./i.test(u.hostname) || /(google\.[a-z.]+|goo\.gl)\/maps/i.test(u.hostname + u.pathname);
+      var a = el('a', { class: 'xl', href: href, title: href, target: '_blank', rel: 'noopener noreferrer', text: (map ? 'Peta' : u.hostname.replace(/^www\./, '')) + ' ↗' });
+      return rest ? [a, rest] : [a];
+    }).reduce(function (all, x) { return all.concat(x); }, []);
+  }
+
+  // textContent of a node, with the full URL back in place of each short link (for copying).
+  function plain(node) {
+    var c = node.cloneNode(true);
+    c.querySelectorAll('a.xl').forEach(function (a) { a.textContent = a.getAttribute('href'); });
+    return c.textContent;
+  }
+
   var lo = document.getElementById('logoutBtn');
   if (lo) lo.addEventListener('click', async function () {
     try { await api({ action: 'logout' }); } catch (e) {}
     location.href = BASE;
   });
 
-  return { api: api, toast: toast, copyText: copyText, el: el };
+  return { api: api, toast: toast, copyText: copyText, el: el, rich: rich, plain: plain };
 })();

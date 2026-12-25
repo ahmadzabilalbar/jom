@@ -1,6 +1,6 @@
 // Trip page: draws every section from TRIP (sent by trip.php) and edits through data.php.
 (function () {
-  var el = Jom.el;
+  var el = Jom.el, rich = Jom.rich;
   var CAN_EDIT = ADMIN_MODE;                // ?zabil or ?<trip admin>: edit buttons (saving asks for the key)
   var IS_OWNER = OWNER_MODE;                 // superadmin: delete, settings, private member details, trip admins
   var KNOWN = ROLE === 'owner';              // superadmin key entered: sees phones / payment / age
@@ -81,7 +81,7 @@
     var t = TRIP, hero = $('hero');
     document.title = t.title + ' · ' + document.title.split(' · ').pop();
     $('tTitle').textContent = t.title;
-    $('tTagline').textContent = t.tagline || '';
+    clear($('tTagline')).append.apply($('tTagline'), rich(t.tagline));
     $('tTagline').hidden = !t.tagline;
     if (t.cover) {
       hero.classList.add('has-img');
@@ -106,7 +106,7 @@
     var meta = clear($('tMeta'));
     [['Tarikh', dateRange(t.start, t.end) + (t.start && t.end && t.end !== t.start ? ' (' + (daysBetween(t.start, t.end) + 1) + ' hari)' : '')],
       ['Destinasi', t.destination], ['Berkumpul', t.meet], ['Hubungi', t.contact]].forEach(function (p) {
-      if (p[1]) meta.appendChild(el('span', null, [el('b', { text: p[0] }), p[1]]));
+      if (p[1]) meta.appendChild(el('span', null, [el('b', { text: p[0] }), el('span', null, rich(p[1]))]));
     });
     meta.hidden = !meta.firstChild;
   }
@@ -115,8 +115,8 @@
   function renderOverview() {
     var b = clear($('ovBody')), t = TRIP;
     var notes = noteLines(t.notes);
-    if (t.summary) b.appendChild(el('p', { class: 'prose', text: t.summary }));
-    if (notes.length) b.appendChild(el('ul', { class: 'notes' }, notes.map(function (n) { return el('li', { text: n }); })));
+    if (t.summary) b.appendChild(el('p', { class: 'prose' }, rich(t.summary)));
+    if (notes.length) b.appendChild(el('ul', { class: 'notes' }, notes.map(function (n) { return el('li', null, rich(n)); })));
     if (!t.summary && !notes.length) {
       b.appendChild(el('p', { class: 'empty', text: CAN_EDIT ? 'Tambah tarikh, destinasi, tempat berkumpul dan catatan melalui “Sunting maklumat”.' : 'Belum ada maklumat.' }));
     }
@@ -150,7 +150,7 @@
           el('a', { class: 'item', href: docUrl(d), target: '_blank', rel: 'noopener', text: d.title }),
           d.private ? el('span', { class: 'tag', text: 'Admin sahaja' }) : null,
           el('span', { class: 'sub', text: sub }),
-          d.note ? el('span', { class: 'sub', text: d.note }) : null
+          d.note ? el('span', { class: 'sub' }, rich(d.note)) : null
         ]),
         el('span', { class: 'act' }, [dl, editBtn('docs', d, d.title)])
       ]);
@@ -250,7 +250,7 @@
         var sub = [p.where, p.note].filter(Boolean);
         tb.appendChild(el('tr', null, [
           el('td', { class: 't', text: p.time || '' }),
-          el('td', null, [p.what].concat(sub.map(function (s) { return el('span', { class: 'sub', text: s }); }))),
+          el('td', null, [el('span', null, rich(p.what))].concat(sub.map(function (s) { return el('span', { class: 'sub' }, rich(s)); }))),
           el('td', { class: 'act' }, [editBtn('plan', p, p.what)])
         ]));
       });
@@ -311,7 +311,7 @@
       var rideTxt = [carOf(m) ? carOf(m).name : '', m.ride].filter(Boolean).join(' · ');
       if (rideTxt) nameCell.push(el('span', { class: 'sub show-sm', text: rideTxt }));
       if (KNOWN && m.phone) nameCell.push(el('span', { class: 'sub' }, [el('a', { href: 'tel:' + m.phone.replace(/[^+0-9]/g, ''), text: m.phone })]));
-      if (KNOWN && m.note) nameCell.push(el('span', { class: 'sub', text: m.note }));
+      if (KNOWN && m.note) nameCell.push(el('span', { class: 'sub' }, rich(m.note)));
       var row = [
         el('td', { class: 'n', text: m.status === 'out' ? '' : String(++n) }),
         el('td', null, nameCell)
@@ -372,8 +372,8 @@
       return el('div', { class: 'car' + (full ? ' full' : '') }, [
         el('div', { class: 'car-h' }, [el('h3', { text: c.name }), el('span', { class: 'seat', text: inCar.length + ' / ' + (c.seats || '?') }), editBtn('cars', c, c.name)]),
         driver ? el('span', { class: 'sub', text: 'Pemandu: ' + driver.name }) : null,
-        when ? el('span', { class: 'sub', text: 'Bertolak: ' + when }) : null,
-        c.note ? el('span', { class: 'sub', text: c.note }) : null,
+        when ? el('span', { class: 'sub' }, rich('Bertolak: ' + when)) : null,
+        c.note ? el('span', { class: 'sub' }, rich(c.note)) : null,
         inCar.length ? list : el('p', { class: 'sub', text: 'Belum ada penumpang.' }),
         add
       ]);
@@ -441,9 +441,9 @@
           localStorage.setItem(TICK_KEY, JSON.stringify(t));
           renderGear();
         });
-        var txt = [el('span', { class: 'item', text: g.item }), g.qty ? el('span', { class: 'q', text: ' × ' + g.qty }) : null];
+        var txt = [el('span', { class: 'item' }, rich(g.item)), g.qty ? el('span', { class: 'q', text: ' × ' + g.qty }) : null];
         if (isGroup) txt.push(el('span', { class: 'sub', text: g.who ? 'Dibawa oleh ' + g.who : 'Belum ditetapkan' }));
-        if (g.note) txt.push(el('span', { class: 'sub', text: g.note }));
+        if (g.note) txt.push(el('span', { class: 'sub' }, rich(g.note)));
         return el('li', { class: on ? 'done' : null }, [el('label', null, [cb, el('span', { class: 'txt' }, txt)]), editBtn('gear', g, g.item)]);
       }));
     }
@@ -482,7 +482,7 @@
     TRIP.budget.forEach(function (c) {
       var sub = [c.day ? fmtLong(c.day) : '', c.paid_by ? 'Dibayar oleh ' + c.paid_by : '', c.note].filter(Boolean);
       tb.appendChild(el('tr', null, [
-        el('td', null, [c.item].concat(sub.map(function (s) { return el('span', { class: 'sub', text: s }); }))),
+        el('td', null, rich(c.item).concat(sub.map(function (s) { return el('span', { class: 'sub' }, rich(s)); }))),
         el('td', { class: 'hide-sm', text: c.per === 'person' ? 'Seorang' : 'Seluruh kumpulan' }),
         el('td', { class: 'num', text: money(c.amount) + (c.per === 'person' ? ' seorang' : '') }),
         el('td', { class: 'act' }, [editBtn('budget', c, c.item)])
@@ -826,7 +826,7 @@
         out.push('', '*' + d.querySelector('h3').textContent.replace(/^(Hari \d+)/, '$1 · ') + '*');
         d.querySelectorAll('tr').forEach(function (tr) {
           var tds = tr.querySelectorAll('td');
-          var what = tds[1].firstChild.textContent, sub = Array.from(tds[1].querySelectorAll('.sub')).map(function (s) { return s.textContent; });
+          var what = Jom.plain(tds[1].firstChild), sub = Array.from(tds[1].querySelectorAll('.sub')).map(Jom.plain);
           out.push((tds[0].textContent ? tds[0].textContent + ' – ' : '• ') + what + (sub[0] ? ' (' + sub[0] + ')' : ''));
         });
       });
