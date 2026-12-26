@@ -108,6 +108,10 @@ function trip_view(array $trip, ?string $role): array
             }
         }
     }
+    // A hidden section is not sent to visitors at all, not just left off the page.
+    if ($role === null) {
+        $trip = trip_strip_hidden($trip);
+    }
     // Documents marked private are for the admin only; nobody needs the storage reference.
     $docs = [];
     foreach ($trip['docs'] ?? [] as $d) {
@@ -125,6 +129,23 @@ function trip_view(array $trip, ?string $role): array
         unset($trip['admins']);
     }
     unset($trip['access'], $trip['owner']);
+    return $trip;
+}
+
+function trip_strip_hidden(array $trip): array
+{
+    foreach (['docs', 'plan', 'cars', 'gear', 'budget'] as $coll) {
+        if (!empty($trip['hide_' . $coll])) {
+            $trip[$coll] = [];
+        }
+    }
+    // Members keep only id and status: the budget still needs the number going.
+    $drop = !empty($trip['hide_members']) ? null : (!empty($trip['hide_cars']) ? ['car', 'ride'] : []);
+    foreach ($trip['members'] ?? [] as $i => $m) {
+        $trip['members'][$i] = $drop === null
+            ? array_intersect_key($m, ['id' => 1, 'status' => 1])
+            : array_diff_key($m, array_flip($drop));
+    }
     return $trip;
 }
 

@@ -23,7 +23,7 @@ function serve_doc(): void
     $role = $trip ? trip_role($trip, auth_user()) : null;
     $doc = null;
     foreach ($trip && can_view($trip, $role) ? $trip['docs'] ?? [] : [] as $d) {
-        if ($d['id'] === (string)$_GET['doc'] && ($role === 'owner' || empty($d['private']))) {
+        if ($d['id'] === (string)$_GET['doc'] && ($role === 'owner' || empty($d['private'])) && ($role !== null || empty($trip['hide_docs']))) {
             $doc = $d;
         }
     }
