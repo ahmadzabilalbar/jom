@@ -114,7 +114,7 @@
   // ---------- overview ----------
   function renderOverview() {
     var b = clear($('ovBody')), t = TRIP;
-    var notes = noteLines(t.notes);
+    var notes = t.hide_notes ? [] : noteLines(t.notes);
     if (t.summary) b.appendChild(el('p', { class: 'prose' }, rich(t.summary)));
     if (notes.length) b.appendChild(el('ul', { class: 'notes' }, notes.map(function (n) { return el('li', null, rich(n)); })));
     if (!t.summary && !notes.length) {
@@ -544,6 +544,7 @@
         f.push(['joinable', 'Benarkan pelawat menambah diri ke senarai ahli', 'check', { help: 'Memaparkan borang “Sertai trip” kepada sesiapa yang boleh melihat trip ini.' }]);
         f.push(['hide_paid', 'Tiada kutipan bayaran daripada ahli', 'check', { help: 'Cth. trip keluarga. Menyembunyikan lajur “Bayar” dan kiraan “Sudah bayar”.' }]);
         f.push(['no_split', 'Tidak perlu bahagi bajet seorang', 'check', { help: 'Cth. trip keluarga, semua naik satu kereta. Bajet memaparkan jumlah sahaja.' }]);
+        f.push(['hide_notes', 'Maklumat: tunjuk ringkasan sahaja', 'check', { help: 'Menyembunyikan “Catatan penting”. Catatan tidak dipadam.' }]);
         f.push(['', 'Sembunyikan bahagian yang tidak berkaitan', 'group', { items: SECTIONS.map(function (s) { return ['hide_' + s[0], s[1], 'check']; }) }]);
       }
       return f;
@@ -816,7 +817,7 @@
     overview: function () {
       var out = headLines();
       if (TRIP.summary) out.push('', TRIP.summary);
-      var n = noteLines(TRIP.notes);
+      var n = TRIP.hide_notes ? [] : noteLines(TRIP.notes);
       if (n.length) { out.push('', '*Catatan*'); n.forEach(function (x) { out.push('• ' + x); }); }
       return out;
     },

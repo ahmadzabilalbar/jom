@@ -31,7 +31,7 @@ const TRIP_FIELDS = [
     'visibility' => 'enum:public,unlisted,private', 'joinable' => 'bool',
     'type' => 'enum:camping,travel,explore,beach,family',
     // Sections the trip does not need, hidden for everyone.
-    'hide_docs' => 'bool', 'hide_plan' => 'bool', 'hide_members' => 'bool', 'hide_gear' => 'bool', 'hide_budget' => 'bool', 'hide_cars' => 'bool', 'hide_paid' => 'bool',
+    'hide_docs' => 'bool', 'hide_plan' => 'bool', 'hide_members' => 'bool', 'hide_gear' => 'bool', 'hide_budget' => 'bool', 'hide_cars' => 'bool', 'hide_paid' => 'bool', 'hide_notes' => 'bool',
     // One shared budget (e.g. a family in one car): show the total only, no per-person share.
     'no_split' => 'bool',
 ];
@@ -86,7 +86,7 @@ function trip_role(array $trip, ?array $user): ?string
 }
 
 // Trip fields only the superadmin may change.
-const OWNER_FIELDS = ['visibility', 'joinable', 'hide_docs', 'hide_plan', 'hide_members', 'hide_cars', 'hide_gear', 'hide_budget', 'hide_paid', 'no_split'];
+const OWNER_FIELDS = ['visibility', 'joinable', 'hide_docs', 'hide_plan', 'hide_members', 'hide_cars', 'hide_gear', 'hide_budget', 'hide_paid', 'hide_notes', 'no_split'];
 
 function can_view(array $trip, ?string $role): bool
 {
@@ -138,6 +138,9 @@ function trip_strip_hidden(array $trip): array
         if (!empty($trip['hide_' . $coll])) {
             $trip[$coll] = [];
         }
+    }
+    if (!empty($trip['hide_notes'])) {
+        $trip['notes'] = '';
     }
     // Members keep only id and status: the budget still needs the number going.
     $drop = !empty($trip['hide_members']) ? null : (!empty($trip['hide_cars']) ? ['car', 'ride'] : []);
