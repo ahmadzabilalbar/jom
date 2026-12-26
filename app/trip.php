@@ -70,7 +70,7 @@ page_start($trip['title'] . ' · ' . brand_text(), $classes, $nav, [
 <h1 id="tTitle"><?= e($trip['title']) ?></h1>
 <p class="lede" id="tTagline" hidden></p>
 <div class="meta" id="tMeta"></div>
-<a class="btn wa" id="waShare" href="#" target="_blank" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 21 1.7-4.9A8.5 8.5 0 1 1 8 19.4z"/><path fill="currentColor" stroke="none" d="M9.2 7.6c.3-.1.7 0 .8.3l.8 1.900c.1.2 0 .4-.1.6l-.5.6c.7 1.3 1.700 2.3 3.1 3l.6-.7c.2-.2.4-.2.6-.1l1.800.9c.3.1.3.4.2.8-.2.8-1.200 1.500-2 1.500-1 0-2.800-.6-4.400-2.100-1.400-1.400-2.3-3-2.3-4.100 0-1.200.7-2.300 1.400-2.600z"/></svg>Kongsi di WhatsApp</a>
+<a class="btn wa" id="waShare" href="#" target="_blank" rel="noopener" title="Kongsi di WhatsApp" aria-label="Kongsi di WhatsApp"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 21 1.7-4.9A8.5 8.5 0 1 1 8 19.4z"/><path fill="currentColor" stroke="none" d="M9.2 7.6c.3-.1.7 0 .8.3l.8 1.900c.1.2 0 .4-.1.6l-.5.6c.7 1.3 1.700 2.3 3.1 3l.6-.7c.2-.2.4-.2.6-.1l1.800.9c.3.1.3.4.2.8-.2.8-1.200 1.500-2 1.500-1 0-2.800-.6-4.400-2.100-1.400-1.400-2.3-3-2.3-4.100 0-1.200.7-2.300 1.400-2.600z"/></svg></a>
 </div>
 </header>
 <div class="ridge" aria-hidden="true"></div>
