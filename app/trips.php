@@ -19,7 +19,7 @@ const VISIBILITY = ['public', 'unlisted', 'private'];
 // Trip type sets the colour theme (.theme-<type> in jom.css). Trips without a type look like camping.
 const TRIP_TYPES = [
     'camping' => 'Perkhemahan', 'travel' => 'Melancong', 'explore' => 'Jelajah & mendaki',
-    'beach' => 'Pantai & pulau', 'family' => 'Hari keluarga & riadah',
+    'beach' => 'Pantai & pulau', 'family' => 'Percutian & hari keluarga',
 ];
 const MAX_ITEMS = 500;
 

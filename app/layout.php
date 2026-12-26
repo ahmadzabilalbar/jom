@@ -83,7 +83,7 @@ function page_start(string $title, string $bodyClass = '', array $nav = [], arra
 <link rel="apple-touch-icon" href="<?= e(asset('assets/apple-touch-icon.png')) ?>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=Fredoka:wght@500..700&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap">
 <link rel="stylesheet" href="<?= e(asset('assets/jom.css')) ?>">
 </head>
 <body class="<?= e($bodyClass) ?>">

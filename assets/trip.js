@@ -109,6 +109,8 @@
       if (p[1]) meta.appendChild(el('span', null, [el('b', { text: p[0] }), el('span', null, rich(p[1]))]));
     });
     meta.hidden = !meta.firstChild;
+    var share = ['*' + t.title + '*', dateRange(t.start, t.end), t.destination, location.origin + BASE + SLUG].filter(Boolean).join('\n');
+    $('waShare').href = 'https://wa.me/?text=' + encodeURIComponent(share);
   }
 
   // ---------- overview ----------

@@ -17,7 +17,18 @@
   --ridge:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 46' preserveAspectRatio='none'%3E%3Cpath d='M0 0h240v24c-20 0-20 14-40 14s-20-14-40-14-20 14-40 14-20-14-40-14-20 14-40 14S20 24 0 24z'/%3E%3C/svg%3E");
   --ridge2:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 46' preserveAspectRatio='none'%3E%3Cpath d='M0 0h240v10c-20 0-20 12-40 12s-20-12-40-12-20 12-40 12-20-12-40-12-20 12-40 12S20 10 0 10z'/%3E%3C/svg%3E")}
 [class*="theme-"]{--chip:color-mix(in srgb,var(--accent) 13%,#fff)}
-.theme-family{--bg:#f6f1f2;--soft:#faf6f7;--line:#e6dade;--pine:#3a2146;--pine2:#53305f;--sage:#e5c8ec;--sand:#f6f1f2;--accent:#8f3a8a;--accent-hi:#a3449d}
+/* Family holiday: sea blue, sunshine, a road under the header with the family car on it. */
+.theme-family{--bg:#eef6f7;--soft:#f5fafa;--line:#d5e5e8;--pine:#0f4a6b;--pine2:#176087;--sage:#ffd766;--sand:#f4fafb;--accent:#bd4327;--accent-hi:#cc4c2e;--display:"Fredoka","Archivo",system-ui,sans-serif}
+.theme-family h1{font-stretch:100%;font-weight:700;line-height:1.05}
+.theme-family section{border-radius:16px}
+.theme-family .btn{border-radius:999px}
+.theme-family .ridge{height:30px;margin-top:22px;background:#3f4d57;border-bottom:5px solid #7fb069}
+.theme-family .hero{padding-bottom:0}
+.theme-family .ridge::before{inset:auto;left:max(12px,calc(50% + 376px));top:-22px;width:64px;height:32px;z-index:1;-webkit-mask:none;mask:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 32'%3E%3Cpath fill='%23ffd766' d='M14 3h26l4 2h-32z'/%3E%3Cpath fill='%23e0603f' d='M4 24v-8l6-2 7-8h24l10 8 9 3v7z'/%3E%3Cpath fill='%23dff3f8' d='M19 9h10v6H14zM32 9h8l7 6H32z'/%3E%3Cg fill='%231f2a27' stroke='%23fff' stroke-width='2'%3E%3Ccircle cx='17' cy='25' r='5'/%3E%3Ccircle cx='48' cy='25' r='5'/%3E%3C/g%3E%3C/svg%3E") 0 0/contain no-repeat}
+.theme-family .ridge::after{inset:13px 0 auto;height:4px;-webkit-mask:none;mask:none;background:repeating-linear-gradient(90deg,#ffd766 0 26px,transparent 26px 48px)}
+@media (max-width:920px){.theme-family .ridge::before{left:auto;right:16px}}
+@media (prefers-reduced-motion:no-preference){.theme-family .ridge::before{animation:drive-in 1.6s cubic-bezier(.2,.7,.3,1) both}}
+@keyframes drive-in{from{transform:translateX(-70vw)}to{transform:none}}
 *{box-sizing:border-box}
 html{scroll-padding-top:calc(var(--navh) + 12px)}
 @media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
@@ -68,6 +79,10 @@ h1{font-family:var(--display);font-stretch:125%;font-weight:800;font-size:clamp(
 .pill.out{background:var(--outbg);color:var(--out)}
 .pill.past{background:#ece8de;color:var(--muted)}
 .pill.soon{background:var(--chip);color:var(--accent)}
+
+/* Share to WhatsApp, in the header */
+.btn.wa{margin-top:20px;height:44px;padding:0 18px;background:#25d366;color:#062e18;text-shadow:none}
+.btn.wa:hover{background:#3ddf79}
 
 /* Section cards */
 section{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:26px 28px;margin-bottom:22px}
